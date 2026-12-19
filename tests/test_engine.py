@@ -165,6 +165,21 @@ class RecordFlow(unittest.TestCase):
                             self.assertTrue(resolved in names or any(n.startswith(resolved.rstrip("/") + "/") for n in names), (skill, target))
                 self.assertFalse(any("career-data" in x or ".test-work" in x or "__pycache__" in x or x.startswith("dist/") for x in names))
 
+    def test_claude_web_archive_has_one_manifest_and_complete_skills(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "claude.zip"
+            package.build_claude(output)
+            with zipfile.ZipFile(output) as z:
+                names = set(z.namelist())
+                self.assertTrue(package.CLAUDE_REQUIRED_FILES <= names)
+                self.assertNotIn("plugin.json", names)
+                self.assertEqual(len([n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]), 10)
+                for skill in [n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]:
+                    for target in re.findall(r"\\]\\(([^)]+)\\)", z.read(skill).decode("utf-8")):
+                        if "://" not in target:
+                            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(skill), target))
+                            self.assertIn(resolved, names, (skill, target))
+
     def test_overlong_public_subtitle_fails(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
