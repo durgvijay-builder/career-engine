@@ -13,6 +13,8 @@ REQUIRED_ZIP_FILES = {"plugin.json", "README.md", "LICENSE", "assets/icon.svg",
                       "scripts/package.py", "scripts/install_skills.py", "tests/test_engine.py",
                       "skills/career-record/scripts/engine.py",
                       "skills/career-record/references/checklist.json"}
+CLAUDE_REQUIRED_FILES = {".claude-plugin/plugin.json", "skills/get-started/SKILL.md",
+                         "skills/career-record/references/record-contract.md"}
 
 
 def public_files(root=ROOT):
@@ -90,11 +92,34 @@ def build(output, root=ROOT):
             raise ValueError("Generated ZIP is incomplete")
 
 
+def build_claude(output, root=ROOT):
+    """Create an upload archive with Claude's manifest and the complete sibling skills."""
+    validate_package(root)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise ValueError("Output exists; choose a new release filename")
+    files = [p for p in public_files(root)
+             if p.relative_to(root).as_posix() in {".claude-plugin/plugin.json", "LICENSE", "README.md"}
+             or p.relative_to(root).parts[0] == "skills"]
+    with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as z:
+        for p in files:
+            z.write(p, p.relative_to(root).as_posix())
+    with zipfile.ZipFile(output) as z:
+        names = set(z.namelist())
+        if not CLAUDE_REQUIRED_FILES <= names or len([n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]) != 10:
+            raise ValueError("Generated Claude ZIP is incomplete")
+
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--output", type=Path)
+    p.add_argument("--output", type=Path, help="ChatGPT/OpenAI plugin ZIP")
+    p.add_argument("--claude-output", type=Path, help="Claude plugin ZIP")
     args = p.parse_args()
     print(json.dumps(validate_package(), indent=2))
     if args.output:
         build(args.output)
         print(args.output)
+    if args.claude_output:
+        build_claude(args.claude_output)
+        print(args.claude_output)
