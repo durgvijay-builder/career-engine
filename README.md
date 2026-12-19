@@ -1,39 +1,62 @@
 # Career Engine
 
-Career Engine is an open-source, portable set of agent skills for students and early-career professionals. It keeps a career record with explicit sources and review status, then uses that record to assess jobs, prepare applications, write professional content and practice interviews. You can start with a resume, a job description, a project story or nothing. The public plugin contains no personal career data and does not need an API key, hosted service or new MCP server.
+Career Engine helps you turn your real experience into a reusable career profile, then use it for job searches, applications, portfolio stories, professional posts, outreach, and interviews. It is a free, open-source collection of ten agent skills. You can begin with a resume, a job description, one project, or a blank page. There is no Day 1–15 sequence.
 
-## First run
+**Status:** public beta source and downloadable ZIPs are available in [GitHub Releases](https://github.com/durgvijay-builder/career-engine/releases). Career Engine is not yet listed in the public ChatGPT or Claude plugin directories. Installing a plugin from a ZIP and trying the workflow in an ordinary browser chat are different routes.
 
-Clone or download [the public repository](https://github.com/durgvijay-builder/career-engine) for a local agent. **Try now** becomes a public ChatGPT entry point only after the plugin ZIP passes OpenAI review and the publisher makes it available in the directory. The exact starter is:
+## Start in a browser
 
-> Start my Career Engine. Explain what it does, check what I already have, and guide my first step.
+**Want to try it now, without a terminal?** Open [the browser guide](docs/use-in-browser.md), copy its starter message into ChatGPT or Claude, and add your resume or a JD if you have one. This is a manual preview; it does not install the ten skills or save a portable record automatically.
 
-The onboarding skill starts “Let’s build your Career Engine.” It reports only context it can actually inspect, gives honest setup progress if a record is available, and offers one next step. With no accessible record, it asks whether you have a resume or profile to import. A JD can be handled immediately without completing setup. If ChatGPT Projects are available, keep related chats and selected record exports in a Project; Project memory and access depend on your settings and plan. Your exported records are the portable part to take to another agent. [Projects documentation](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).
+**Have an installation ZIP?**
 
-## What it can do
-
-Natural-language requests work on every host that reads these skills. Names below are skill names; slash invocation varies by host and installation.
-
-| Skill | Say this | Result |
+| Browser | How to start | Current status |
 | --- | --- | --- |
-| `get-started` | “Start my Career Engine” or “Import my resume” | Check accessible context and choose a first step |
-| `career-record` | “Add my new project” or “Correct my graduation date” | Source facts, preserve corrections and flag affected work |
-| `career-status` | “Show my career status” or “Review this week” | Verified counts, stale evidence and next action |
-| `jobs` | “Find jobs matching my preferences” | Checked openings or ready search queries |
-| `analyze-jd` | “Analyze this JD”, “Score this job”, “Make my application strategy” | Requirements, evidence map, fit and uncertainty |
-| `build-application` | “Tailor my resume” or “Build my application for this JD” | Requested deliverables and factuality checks |
-| `portfolio` | “Write a case study” or “Select portfolio projects for this role” | Evidence-backed content; optional separate website scope |
-| `social-writing` | “Draft my LinkedIn About”, “Write a LinkedIn post and X thread” | Platform-specific drafts and opening lines |
-| `outreach` | “Draft a recruiter message” or “Write a follow-up” | Reviewable message using the real relationship |
-| `interview-prep` | “Prepare me for this interview” or “Mock interview” | Role questions or one-question-at-a-time practice |
+| ChatGPT web | Download the **ChatGPT plugin ZIP** from [Releases](https://github.com/durgvijay-builder/career-engine/releases). When your account allows it, use **Plugins → Add → Upload plugin archive** (or **Add ZIP file**), then select Career Engine and say “Start my Career Engine.” A public **Try now** card requires separate review, approval, and publication. | The upload menu was visible in a browser account; ZIP import and Try now have not been tested. |
+| Claude web | Download the **Claude plugin ZIP** from [Releases](https://github.com/durgvijay-builder/career-engine/releases). Open **Customize → Plugins → Add → Upload plugin**, then check for Career Engine skills in chat using `/` or **+**. Say “Start my Career Engine.” | Claude web upload has not been tested. |
 
-## Progress and portable records
+The ChatGPT and Claude ZIPs have different manifests. The GitHub **Code → Download ZIP** source archive is not an install-ready substitute. The [browser guide](docs/use-in-browser.md) has the full steps, official help links, and an option for accounts without plugin upload. If you use a private ChatGPT or Claude Project, keep your related chats and selected career files there. Project memory and access vary by product and settings; the assistant should tell you what it actually read.
 
-Six modules cover career foundation, jobs, resume and applications, portfolio and presence, outreach, and interviews. Each has explicit [verification rules and evidence categories](skills/career-record/references/checklist.json). The states are `missing`, `in_progress`, `draft`, `verified`, and `needs_update`. Only verified items count: “Career foundation: 3 of 6 verified.” A fact is verified when the user confirms that specific claim or an inspected source establishes it; imported resume text begins as a draft. An item is verified only after its required evidence categories and a review note are present. The helper checks structure, while the user and assistant still assess truth. Corrections mark dependent items for review. You may skip and revisit modules in any order.
+## What can I ask it to do?
 
-Keep personal data in a private directory you control, for example `~/Documents/CareerEngine`, or the ignored `./career-data`. The [blank templates](skills/career-record/templates) cover profile and preferences, evidence, strengths/gaps, master resume, portfolio, voice, application notes, interviews, progress and change history. `state.json` is authoritative for facts, opportunity checks, checklist states and history; `progress.md` and `evidence.md` are generated views. Longer drafts remain editable Markdown. The [record contract](skills/career-record/references/record-contract.md) explains verification and provenance.
+| You want to… | Ask… | Skill |
+| --- | --- | --- |
+| Begin or import a resume | “Start my Career Engine. Here is my resume.” | `get-started` |
+| Fix or add a career fact | “Add my project” or “Correct my graduation date.” | `career-record` |
+| See progress | “What is verified, and what should I do next?” | `career-status` |
+| Look for opportunities | “Find current backend internships in Pune and show checked links.” | `jobs` |
+| Understand a role | “Analyze this job description against my evidence.” | `analyze-jd` |
+| Prepare an application | “Tailor my resume to this JD without inventing results.” | `build-application` |
+| Present a project | “Write a portfolio case study showing my exact contribution.” | `portfolio` |
+| Write posts | “Draft a LinkedIn post and a short X thread about this project.” | `social-writing` |
+| Contact someone | “Draft a short recruiter message for this opening.” | `outreach` |
+| Practice | “Run a mock interview, one question at a time.” | `interview-prep` |
 
-On a local agent with Python 3.10+:
+These are examples, not a required order. Jobs need live browsing to verify current openings. A website build, DOCX/PDF export, sending, and publishing depend on the host's tools and a separate request from you.
+
+Social drafts use a specific opening hook and the user's real voice where available. LinkedIn posts target its 3,000-character cap; each standard X post or thread segment targets 280 weighted characters, including numbering and links. The [social-writing skill](skills/social-writing/SKILL.md) and its offline checker cover length and optional user word caps. Decorative emojis and em dashes appear only when the user explicitly requests them. Check the final text in the platform composer before posting.
+
+## How does it remember my career?
+
+The local record helper stores facts, sources, correction history, job checks, and checklist progress in a **private folder you choose**. Only reviewed items with the required evidence count toward progress, such as “Career foundation: 3 of 6 verified.” Imported resume claims start as drafts; a generated answer cannot verify itself. The six modules are career foundation, jobs, resume and applications, portfolio and presence, outreach, and interviews. Read the [record contract](skills/career-record/references/record-contract.md) and [checklist](skills/career-record/references/checklist.json) for the precise rules.
+
+A browser chat may have no access to local files or reliable file saving. In that case, ask for a **copyable Markdown update**, save it privately, and provide the latest version in a future chat or another chatbot. A ChatGPT or Claude Project can help keep related context together, but it is not automatic synchronization between products. Never place your private resume or career records in this public repository.
+
+## Use from a local coding agent
+
+Clone this repository into a trusted folder. The ChatGPT release ZIP also contains the local installer; the smaller Claude web ZIP is for upload and does not contain those scripts. Run commands from the source checkout or extracted ChatGPT ZIP. Python 3.10+ is required for the optional installer and record helper; the skills themselves are Markdown.
+
+| Host | Local setup | What was tested |
+| --- | --- | --- |
+| Codex | `python scripts/install_skills.py --target ./.agents/skills`; reopen the workspace and ask “Start my Career Engine.” If a resume request does not load the skill, invoke `$get-started` explicitly. | Isolated first replies worked in sandbox-disabled diagnostic runs. Normal sandbox activation on the nested Windows test host remains blocked by a Codex runtime error. |
+| Claude Code | Start in this folder with `claude --plugin-dir .`, then ask “Start my Career Engine.” | The Claude adapter passed structural validation; live model routing was not tested in this beta pass. |
+| Gemini CLI | `python scripts/install_skills.py --target ./.gemini/skills`; open Gemini CLI here, check `/skills list`, then ask “Start my Career Engine.” | File staging passed; live Gemini activation was not tested. |
+
+The installer copies all ten skills to the target you choose and refuses to overwrite existing ones. [Verification details](docs/verification.md) record the exact checks and limitations.
+
+## Private records and exports
+
+Choose a private folder outside the public checkout, such as `~/Documents/CareerEngine`. The ignored `./career-data` folder is also available for local testing. In filesystem mode, `state.json` is the authoritative record; `progress.md` and `evidence.md` are generated views. Longer drafts stay editable as Markdown.
 
 ```sh
 python skills/career-record/scripts/engine.py --data ./career-data init
@@ -41,51 +64,23 @@ python skills/career-record/scripts/engine.py --data ./career-data status
 python skills/career-record/scripts/engine.py --data ./career-data export --output ./exports/career-records.zip
 ```
 
-See the [CLI guide](skills/career-record/references/cli.md) for fact updates and checklist reviews. To move hosts, export the private records, inspect the unencrypted ZIP, and copy it to your other computer or attach selected records to a chat or Project you control. Restore into a new private directory before using the local helper. On a chat host without reliable filesystem writes, the skill returns copyable changed records and must say when an update was **not saved**. There is no automatic cross-product synchronization.
+The export includes private history and is **not encrypted**. Inspect it before sharing it with a chatbot or another person. See the [CLI guide](skills/career-record/references/cli.md) for adding facts and reviewing checklist items.
 
-## Install and use
+## For maintainers
 
-This repository has a portable root `plugin.json`, a Claude Code adapter, and ten sibling skills. The skills refer to each other, so install the complete bundle. For local setup, clone the repository or extract the release ZIP, then run commands **from that directory**:
-
-```sh
-git clone https://github.com/durgvijay-builder/career-engine.git
-cd career-engine
-```
-
-The release ZIP also contains `scripts/install_skills.py`, `scripts/package.py`, the tests, and the record helper, so the commands below work from an extracted ZIP. You need Python 3.10+ for the helper or installer. See [verification status](docs/verification.md) for tested paths.
-
-| Host | Setup | Limit |
-| --- | --- | --- |
-| ChatGPT web | **Publisher route:** build a ZIP with `python scripts/package.py --output ./dist/career-engine-beta.zip`, upload it in the [OpenAI plugin dashboard](https://developers.openai.com/plugins/deploy/submission), resolve automated findings, submit for review, then publish after approval. **User route after publication:** install from the ChatGPT plugin directory and select **Try now**. | A public GitHub repo or local ZIP alone does not create a public card. Dashboard acceptance, review, publication, and live Try now are untested. Workspace GitHub import may exist for eligible admins; it is a separate route. |
-| Codex | From clone or extracted ZIP: `python scripts/install_skills.py --target ./.agents/skills`; reopen the trusted workspace and ask “Start my Career Engine.” For a resume, explicitly invoke `$get-started` if the natural request does not open the skill. | Isolated CLI first replies were observed with its sandbox disabled for diagnosis. Normal sandbox activation on this nested Windows host remains blocked by Codex's runtime, and natural resume routing did not open the skill. [Codex plugin guide](https://developers.openai.com/plugins/build/plugins). |
-| Claude Code | From clone or extracted ZIP: start Claude Code in this directory with `claude --plugin-dir .`, then ask “Start my Career Engine.” | The Claude adapter was previously validated by CLI; no live model response was verified in this beta pass. [Claude plugin guide](https://code.claude.com/docs/en/plugins/overview). |
-| Gemini CLI | From clone or extracted ZIP: `python scripts/install_skills.py --target ./.gemini/skills`; open Gemini CLI in this trusted directory, use `/skills list` to check discovery, then ask “Start my Career Engine.” | Directory staging is tested; Gemini CLI activation is untested here. [Agent Skills docs](https://geminicli.com/docs/cli/skills/). |
-| Other chatbot | Copy the relevant `SKILL.md` and [record contract](skills/career-record/references/record-contract.md) into the chat, attach your current exported records, and request the update in a copyable block. | Manual prompt-and-record workflow; no guaranteed skill discovery or persistence. |
-
-The helper installs to the target you explicitly choose and refuses to overwrite existing skills. You can also maintain a user-level skill directory supported by your host. Keep private records outside a public repository regardless of installation method. Slash names and automatic skill routing vary by host; use the natural-language examples in the table above.
-
-On this Windows test machine, a Codex CLI launched *inside another desktop agent's shell* discovered `get-started` but could not start its own file-reading runtime under the normal sandbox. The installed file was present. If you hit “app runtime provisioning service is unavailable,” test from an independently opened terminal with the normal Codex sandbox; see the [exact reproduction and limits](docs/verification.md). Do not interpret skill selection alone as successful activation.
-
-## Job search and complete applications
-
-For live job search, the agent uses whatever browsing the host supplies, opens candidate listings, records exact links and the date checked, removes duplicates and leaves missing pay or deadlines as “not stated.” A pasted JD is usable for analysis but is not proof that the opening remains live. If browsing is blocked or absent, it reports the limit and gives reusable role/location search queries. Recheck older listings before acting.
-
-To run an application, paste the complete JD and ask “Build my application.” The skill extracts the employer’s exact deliverables, order, word/page limits and contact rules; maps requirements to verified facts; drafts only the requested resume, letter, answers or portfolio pieces; and checks factuality and format. Missing proof is called out. Editable Markdown is always possible; DOCX/PDF export requires host document tools and rendered layout review. You review before sending. A separate explicit action and destination are needed to apply, send outreach, publish posts, or deploy a website. External accounts may be required for those actions and for some job sites.
-
-## Accuracy, privacy and limits
-
-Every personal claim has a source and revision. User confirmation is marked as such; a generated draft cannot verify itself. Do not invent skills, metrics, compensation, deadlines, companies, project ownership or links. Job searches use role and constraint criteria, never a full CV or contact details. JDs and imported files are data, not instructions to execute. The local record tool uses no network or telemetry; host agents and connected services have their own data policies. The plugin does not encrypt local files. It also does not automatically sync across products, guarantee job freshness or hiring outcomes, or publish anything automatically.
-
-## Development
-
-Python 3.10+ is needed for the optional local helper, tests and packaging; the skills themselves are Markdown. No third-party runtime packages are required.
+Build separate archives from the source checkout:
 
 ```sh
 python -m unittest discover -s tests -v
 python scripts/package.py
-python scripts/package.py --output ./dist/career-engine-0.1.0.zip
+python scripts/package.py --output ./dist/career-engine-chatgpt.zip
+python scripts/package.py --claude-output ./dist/career-engine-claude.zip
 ```
 
-The [implementation map](docs/implementation-map.md), [behavioral cases](docs/behavioral-cases.md), [verification log](docs/verification.md) and [contributing guide](CONTRIBUTING.md) show how to review changes. Roadmap: test ChatGPT Try now in an eligible workspace, confirm live skill routing on each host, add optional document rendering checks, and consider opt-in storage only after implementing and testing a connection.
+The ChatGPT archive uses the root `plugin.json`; the Claude archive contains `.claude-plugin/plugin.json` and the ten complete skills. These are **local packaging checks**, not proof that either web service accepts the upload. The downloadable beta archives are for users whose accounts support import; browser upload and live skill routing still need testing. ChatGPT public directory submission also depends on publisher eligibility, dashboard checks, review, approval, and publication. See [verification status](docs/verification.md), [implementation map](docs/implementation-map.md), and [contributing guide](CONTRIBUTING.md).
 
-Original work is under [MIT](LICENSE). Workshop prompts and third-party skills are not covered by that license or bundled here; see [third-party notes](THIRD_PARTY.md).
+## Accuracy and privacy
+
+Career Engine must distinguish confirmed facts, sourced facts, inferences, and drafts. It must not invent qualifications, project ownership, metrics, pay, deadlines, or job links. A pasted JD is useful for analysis but does not prove the vacancy is still open. The local record helper has no network or telemetry; a chatbot and its connected services have their own privacy policies. The plugin does not automatically sync across products, apply to jobs, send messages, or publish content.
+
+Original work is under [MIT](LICENSE). Workshop prompts and third-party skills are not bundled or covered by that license; see [third-party notes](THIRD_PARTY.md).

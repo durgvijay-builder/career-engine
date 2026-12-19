@@ -19,9 +19,21 @@ pkg_spec.loader.exec_module(package)
 install_spec = importlib.util.spec_from_file_location("installer", ROOT / "scripts/install_skills.py")
 installer = importlib.util.module_from_spec(install_spec)
 install_spec.loader.exec_module(installer)
+social_spec = importlib.util.spec_from_file_location("social_length", ROOT / "skills/social-writing/scripts/check_post_length.py")
+social_length = importlib.util.module_from_spec(social_spec)
+social_spec.loader.exec_module(social_length)
 
 
 class RecordFlow(unittest.TestCase):
+    def test_social_post_limits_include_links_numbering_and_user_word_cap(self):
+        self.assertTrue(social_length.check("A" * 280, "x")["within_limit"])
+        self.assertFalse(social_length.check("A" * 281, "x")["within_limit"])
+        self.assertEqual(social_length.check("1/2 https://t.co/x", "x")["characters"], 27)
+        self.assertEqual(social_length.check("🧪", "linkedin")["characters"], 2)
+        self.assertTrue(social_length.check("A" * 3000, "linkedin")["within_limit"])
+        self.assertFalse(social_length.check("A" * 3001, "linkedin")["within_limit"])
+        self.assertFalse(social_length.check("one two three", "linkedin", max_words=2)["within_limit"])
+
     def test_every_checklist_item_has_distinct_evidence_categories(self):
         items = [item for module in engine.checklist() for item in module["items"]]
         self.assertEqual(len(items), 23)
@@ -164,6 +176,24 @@ class RecordFlow(unittest.TestCase):
                             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(skill), target))
                             self.assertTrue(resolved in names or any(n.startswith(resolved.rstrip("/") + "/") for n in names), (skill, target))
                 self.assertFalse(any("career-data" in x or ".test-work" in x or "__pycache__" in x or x.startswith("dist/") for x in names))
+
+    def test_claude_web_archive_has_one_manifest_and_complete_skills(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "claude.zip"
+            package.build_claude(output)
+            with zipfile.ZipFile(output) as z:
+                names = set(z.namelist())
+                self.assertTrue(package.CLAUDE_REQUIRED_FILES <= names)
+                self.assertNotIn("plugin.json", names)
+                self.assertEqual(len([n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]), 10)
+                checked_references = 0
+                for skill in [n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]:
+                    for target in re.findall(r"\]\(([^)]+)\)", z.read(skill).decode("utf-8")):
+                        if "://" not in target:
+                            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(skill), target))
+                            self.assertIn(resolved, names, (skill, target))
+                            checked_references += 1
+                self.assertGreater(checked_references, 0)
 
     def test_overlong_public_subtitle_fails(self):
         with tempfile.TemporaryDirectory() as temp:
