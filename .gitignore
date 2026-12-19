@@ -1,0 +1,14 @@
+# Private records must never enter the public package.
+career-data/
+.career-engine/
+private/
+exports/
+dist/
+.test-work/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.log

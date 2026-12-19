@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Career Engine</title>
+  <rect width="256" height="256" rx="56" fill="#175C51"/>
+  <path d="M64 180V132H100V180M110 180V104H146V180M156 180V76H192V180" fill="#F2EFE4"/>
+  <path d="M65 97L111 66L144 77L188 40M163 40H188V65" fill="none" stroke="#C5ED96" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,343 @@
+"""Local, single-writer career records. Standard library only; never uses the network."""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from datetime import date, datetime, timezone
+import json
+from pathlib import Path
+import re
+import shutil
+import tempfile
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+STATES = {"missing", "in_progress", "draft", "verified", "needs_update"}
+BASES = {"user_confirmed", "source_verified", "inference"}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def checklist():
+    return read_json(ROOT / "references" / "checklist.json")
+
+
+def fresh():
+    return {"schema_version": 1, "revision": 0, "facts": {}, "jobs": {},
+            "items": {i["id"]: {"state": "missing", "dependencies": [], "note": "", "reviewed_at": None}
+                      for m in checklist() for i in m["items"]}, "history": []}
+
+
+def valid_id(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,79}", value):
+        raise ValueError("IDs must be 1-80 lowercase letters, numbers, dots, underscores or hyphens")
+
+
+def nonempty(value, label):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} must be nonempty text")
+
+
+def validate(state):
+    if state.get("schema_version") != 1:
+        raise ValueError("Unsupported state schema; do not overwrite it")
+    if set(state["items"]) != set(fresh()["items"]):
+        raise ValueError("Checklist differs from version 1")
+    for fid, fact in state["facts"].items():
+        valid_id(fid)
+        nonempty(fact["value"], "value")
+        nonempty(fact["source"], "source")
+        if fact["status"] not in STATES or fact["basis"] not in BASES:
+            raise ValueError("Invalid fact status or basis")
+        if fact["status"] == "verified" and fact["basis"] == "inference":
+            raise ValueError("Inference cannot be verified")
+    for item in state["items"].values():
+        if item["state"] not in STATES:
+            raise ValueError("Invalid item state")
+        for fid in item["dependencies"]:
+            if fid not in state["facts"]:
+                raise ValueError(f"Unknown dependency {fid}")
+            if item["state"] == "verified" and state["facts"][fid]["status"] != "verified":
+                raise ValueError("Verified item depends on unverified fact")
+        if item["state"] == "verified" and (not item["note"].strip() or not item["reviewed_at"] or not item["dependencies"]):
+            raise ValueError("Verification requires dependencies and a dated review note")
+
+
+def record(state, kind, identifier, before, after):
+    state["revision"] += 1
+    state["history"].append({"revision": state["revision"], "at": now(), "kind": kind,
+                             "id": identifier, "before": before, "after": after})
+
+
+def set_fact(state, fid, value, source, basis="inference", verified=False):
+    valid_id(fid)
+    nonempty(value, "value")
+    nonempty(source, "source")
+    if basis not in BASES or (verified and basis == "inference"):
+        raise ValueError("Verification requires user confirmation or inspected source evidence")
+    before = state["facts"].get(fid)
+    after = {"value": value, "source": source, "basis": basis,
+             "status": "verified" if verified else "draft", "checked_at": now(),
+             "revision": (before["revision"] + 1) if before else 1}
+    state["facts"][fid] = after
+    record(state, "fact", fid, before, after.copy())
+    # Any edit can change evidence or certainty, even if the display value is identical.
+    for iid, item in state["items"].items():
+        if fid in item["dependencies"]:
+            old = item.copy()
+            item.update(state="needs_update", reviewed_at=None)
+            record(state, "invalidate", iid, old, item.copy())
+
+
+def set_item(state, iid, status, dependencies, note):
+    if iid not in state["items"] or status not in STATES:
+        raise ValueError("Unknown checklist item or state")
+    if len(dependencies) != len(set(dependencies)):
+        raise ValueError("Duplicate dependency")
+    if any(x not in state["facts"] for x in dependencies):
+        raise ValueError("Unknown fact dependency")
+    if status == "verified":
+        nonempty(note, "Review note describing the rule check")
+        if not dependencies or any(state["facts"][x]["status"] != "verified" for x in dependencies):
+            raise ValueError("Verified items require verified fact dependencies")
+    before = state["items"][iid].copy()
+    after = {"state": status, "dependencies": dependencies, "note": note,
+             "reviewed_at": now() if status == "verified" else None}
+    state["items"][iid] = after
+    record(state, "item", iid, before, after.copy())
+
+
+def canonical_url(url):
+    p = urlsplit(url)
+    if p.scheme not in {"https", "http"} or not p.hostname or p.username or p.password:
+        raise ValueError("Job URL must be HTTP(S), with no embedded credentials")
+    query = [(k, v) for k, v in parse_qsl(p.query, keep_blank_values=True)
+             if not k.lower().startswith("utm_") and k.lower() not in {"gclid", "fbclid"}]
+    return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path or "/", urlencode(sorted(query)), ""))
+
+
+def set_job(state, job):
+    allowed = {"company", "title", "url", "checked_on", "status", "check_evidence", "salary", "deadline", "location", "requisition_id", "next_action", "follow_up_on", "application_status", "submission_evidence"}
+    if set(job) - allowed:
+        raise ValueError("Unknown job fields")
+    for key in ("company", "title", "url", "checked_on", "status", "check_evidence"):
+        nonempty(job.get(key), key)
+    checked = date.fromisoformat(job["checked_on"])
+    if checked > date.today():
+        raise ValueError("A listing cannot have a future check date")
+    if job["status"] not in {"open", "closed", "blocked", "unknown"}:
+        raise ValueError("Invalid listing status")
+    job = job.copy()
+    job["url"] = canonical_url(job["url"])
+    for key in ("salary", "deadline", "location", "requisition_id", "next_action", "follow_up_on"):
+        job.setdefault(key, None)
+    for key in ("deadline", "follow_up_on"):
+        if job[key] is not None:
+            date.fromisoformat(job[key])
+    def identity(j):
+        return (j["company"].casefold(), j["requisition_id"]) if j.get("requisition_id") else j["url"]
+    jid = next((k for k, j in state["jobs"].items() if identity(j) == identity(job)), None)
+    if jid is None:
+        jid = f"job-{len(state['jobs']) + 1}"
+    before = state["jobs"].get(jid)
+    if before:
+        job.setdefault("application_status", before["application_status"])
+        job.setdefault("submission_evidence", before.get("submission_evidence"))
+    else:
+        job.setdefault("application_status", "discovered")
+        job.setdefault("submission_evidence", None)
+    if job["application_status"] not in {"discovered", "draft", "prepared", "submitted", "interview", "rejected", "withdrawn", "offer"}:
+        raise ValueError("Invalid application status")
+    if job["application_status"] in {"submitted", "interview", "rejected", "withdrawn", "offer"}:
+        nonempty(job["submission_evidence"], "submission_evidence for application status")
+    state["jobs"][jid] = job
+    record(state, "job", jid, before, job.copy())
+    return jid
+
+
+def job_freshness(job, today=None):
+    today = today or date.today()
+    if job["status"] != "open":
+        return job["status"]
+    if job.get("deadline") and date.fromisoformat(job["deadline"]) < today:
+        return "deadline_passed"
+    # Seven days is a local review policy, not a claim that listings last seven days.
+    if (today - date.fromisoformat(job["checked_on"])).days >= 7:
+        return "needs_recheck"
+    return "open_at_last_check"
+
+
+def progress(state):
+    return [(m["name"], sum(state["items"][i["id"]]["state"] == "verified" for i in m["items"]), len(m["items"])) for m in checklist()]
+
+
+def safe_text(value):
+    return str(value).replace("\n", " ").replace("|", "\\|")
+
+
+def progress_md(state):
+    lines = ["# Career progress", f"", f"Generated from state.json revision {state['revision']}. Do not edit this view.", ""]
+    for module in checklist():
+        count = sum(state["items"][i["id"]]["state"] == "verified" for i in module["items"])
+        lines += [f"## {module['name']}: {count} of {len(module['items'])} verified", ""]
+        for spec in module["items"]:
+            item = state["items"][spec["id"]]
+            lines += [f"- {spec['id']} — {item['state']}: {spec['label']}", f"  - Verify: {spec['rule']}"]
+            if item["note"]:
+                lines.append(f"  - Review/note: {safe_text(item['note'])}")
+        lines.append("")
+    if state["jobs"]:
+        lines += ["## Opportunity checks", ""]
+        for jid, job in state["jobs"].items():
+            lines.append(f"- {jid}: {safe_text(job['company'])} / {safe_text(job['title'])} — {job_freshness(job)}; salary: {safe_text(job['salary']) if job['salary'] is not None else 'not stated'}; deadline: {job['deadline'] or 'not stated'}")
+    return "\n".join(lines) + "\n"
+
+
+def evidence_md(state):
+    lines = ["# Evidence bank", "", f"Generated from state.json revision {state['revision']}. Do not edit this view.", "",
+             "| ID | Value | Status / basis | Source | Revision |", "| --- | --- | --- | --- | --- |"]
+    for fid, f in state["facts"].items():
+        lines.append(f"| {fid} | {safe_text(f['value'])} | {f['status']} / {f['basis']} | {safe_text(f['source'])} | {f['revision']} |")
+    return "\n".join(lines) + "\n"
+
+
+def atomic_text(path, text):
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@contextmanager
+def locked(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    lock = directory / ".engine.lock"
+    try:
+        handle = lock.open("x", encoding="utf-8")
+    except FileExistsError:
+        raise ValueError("Record directory is locked. If a prior process crashed, confirm it has stopped before removing .engine.lock")
+    try:
+        handle.write(now())
+        handle.close()
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def render(directory, state):
+    atomic_text(directory / "progress.md", progress_md(state))
+    atomic_text(directory / "evidence.md", evidence_md(state))
+
+
+def save(directory, state):
+    validate(state)
+    # JSON commits first. A crashed Markdown refresh is recoverable with status/render.
+    atomic_text(directory / "state.json", json.dumps(state, ensure_ascii=False, indent=2) + "\n")
+    render(directory, state)
+
+
+def init(directory):
+    if (directory / "state.json").exists():
+        state = read_json(directory / "state.json")
+        validate(state)
+        render(directory, state)
+        return state
+    if any(directory.iterdir()):
+        if any(p.name != ".engine.lock" for p in directory.iterdir()):
+            raise ValueError("Refusing to initialize a nonempty directory without state.json")
+    for template in (ROOT / "templates").glob("*.md"):
+        shutil.copyfile(template, directory / template.name)
+    state = fresh()
+    save(directory, state)
+    return state
+
+
+def export_records(directory, output):
+    if output.exists():
+        raise ValueError("Export destination already exists")
+    if output.resolve().is_relative_to(directory.resolve()):
+        raise ValueError("Export must be outside the private record directory")
+    # Only declared records and explicit draft subdirectory; never arbitrary hidden files.
+    candidates = [directory / "state.json", directory / "progress.md", directory / "evidence.md"]
+    candidates += [directory / p.name for p in (ROOT / "templates").glob("*.md")]
+    drafts = directory / "drafts"
+    if drafts.exists():
+        candidates += [p for p in drafts.rglob("*") if p.is_file() and p.suffix.lower() in {".md", ".json", ".pdf", ".docx", ".txt"}]
+    for p in candidates:
+        if not p.resolve().is_relative_to(directory.resolve()) or p.is_symlink():
+            raise ValueError("Export refuses symlinks or paths outside the record directory")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as z:
+        for p in candidates:
+            if p.exists():
+                z.write(p, p.relative_to(directory).as_posix())
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, required=True, help="Private career directory (never the plugin source)")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("init", "status", "render", "validate"):
+        commands.add_parser(name)
+    p = commands.add_parser("fact")
+    p.add_argument("id")
+    p.add_argument("--value", required=True)
+    p.add_argument("--source", required=True)
+    p.add_argument("--basis", choices=sorted(BASES), default="inference")
+    p.add_argument("--verified", action="store_true", help="Attest that the stated verification actually occurred")
+    p = commands.add_parser("item")
+    p.add_argument("id")
+    p.add_argument("state", choices=sorted(STATES))
+    p.add_argument("--depends", nargs="*", default=[])
+    p.add_argument("--note", default="")
+    p = commands.add_parser("job")
+    p.add_argument("--input", type=Path, required=True)
+    p = commands.add_parser("export")
+    p.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    directory = args.data.resolve()
+    # Prevent accidental records inside shipped skill content.
+    if directory == ROOT or directory.is_relative_to(ROOT):
+        parser.error("Choose a private data directory outside the skill")
+    try:
+        with locked(directory):
+            if args.command == "init":
+                init(directory)
+            else:
+                state = read_json(directory / "state.json")
+                validate(state)
+                if args.command == "fact":
+                    set_fact(state, args.id, args.value, args.source, args.basis, args.verified)
+                    save(directory, state)
+                elif args.command == "item":
+                    set_item(state, args.id, args.state, args.depends, args.note)
+                    save(directory, state)
+                elif args.command == "job":
+                    print(set_job(state, read_json(args.input)))
+                    save(directory, state)
+                elif args.command == "export":
+                    render(directory, state)
+                    export_records(directory, args.output)
+                    print(f"Exported private records (including history): {args.output}")
+                elif args.command in {"status", "render"}:
+                    render(directory, state)
+                    print(progress_md(state))
+                else:
+                    if (directory / "progress.md").read_text(encoding="utf-8") != progress_md(state) or (directory / "evidence.md").read_text(encoding="utf-8") != evidence_md(state):
+                        raise ValueError("Generated views are stale; run render")
+                    print("State and generated views are consistent")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        parser.exit(2, f"Career Engine: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

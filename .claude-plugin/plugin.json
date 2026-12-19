@@ -1,0 +1,7 @@
+{
+  "name": "career-engine",
+  "version": "0.1.0",
+  "description": "Portable career records, applications, writing, and interview practice.",
+  "author": {"name": "Career Engine contributors"},
+  "license": "MIT"
+}

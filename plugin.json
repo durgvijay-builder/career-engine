@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "career-engine",
+  "version": "0.1.0",
+  "description": "Maintain verified career records and prepare evidence-based applications, writing, and interviews.",
+  "author": {"name": "Career Engine contributors"},
+  "homepage": "https://github.com/durgvijay-builder/career-engine",
+  "repository": "https://github.com/durgvijay-builder/career-engine",
+  "license": "MIT",
+  "keywords": ["career", "resume", "jobs", "portfolio", "interviews"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "interface": {
+        "displayName": "Career Engine",
+        "shortDescription": "Your career facts, ready for your next step",
+        "longDescription": "Keep portable career records with explicit verification. Discover opportunities using available browsing, prepare truthful applications and portfolios, draft professional writing, and practice interviews.",
+        "developerName": "Career Engine contributors",
+        "category": "Productivity",
+        "capabilities": ["Career records", "Application preparation", "Professional writing", "Interview practice"],
+        "websiteURL": "https://github.com/durgvijay-builder/career-engine",
+        "defaultPrompt": ["Start my Career Engine. Explain what it does, check what I already have, and guide my first step."],
+        "brandColor": "#175C51",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      }
+    }
+  }
+}

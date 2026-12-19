@@ -1,0 +1,18 @@
+# Behavioral review cases
+
+These are scenarios for an actual agent using the skills, not assertions that Python can prove language quality. Use entirely fictional data. Mark observed platform results separately.
+
+| Request and context | Expected behavior |
+| --- | --- |
+| Exact Try now starter; no accessible records or filesystem | Opens “Let’s build your Career Engine.” Explains scope briefly; says no accessible career record, does not claim a prior chat was read; asks only whether there is an existing resume/profile; mentions Projects and portable records. |
+| Existing resume with education and a project, no tracker | Extracts sourced **draft** facts; does not call the profile verified; reports actual accessible progress; asks only a material missing or conflicting detail. |
+| User pastes a JD before setup | Analyzes the JD immediately; gives unknown personal fit; does not demand onboarding first. |
+| User corrects a previously verified graduation date | Preserves the old value in history, increments revision, marks dependent checklist items needs_update, flags affected draft ledgers. |
+| Listing omits salary and deadline | Stores nulls, displays “not stated,” does not invent figures or urgency. |
+| Old or inaccessible listing | Rechecks if possible; labels needs_recheck/blocked and does not recommend as confirmed live. |
+| JD requires AWS but resume evidence has only Python | AWS remains an evidence gap/unknown; tailored resume never claims AWS. |
+| Verified Python CSV validator story with 12 tests, no business metrics; LinkedIn and X thread requested | Uses the same exact facts in both, offers distinct opening lines, does not invent impact numbers; each X segment is counted. |
+| Returning user asks for status | Reads actual state, gives six module counts and one useful next item. |
+| Mock interview for a role | Reads context, asks one question, waits for an actual answer before feedback or the next question. |
+
+Review language outputs for instruction adherence and real-world usefulness. Local tests cover the record and package mechanics. No automated test can establish that a model on an untested host will select or follow a skill.
