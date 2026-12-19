@@ -4,8 +4,9 @@ Public beta review, 19 December 2026, Windows workspace. Test results below dist
 
 ## Local checks completed
 
-- `python -m unittest discover -s tests -v`: 8 passed, including record initialization, evidence rules, correction invalidation, private export, installer collision handling and staged relative-reference checks, metadata rejection, and generated ZIP contents.
+- `python -m unittest discover -s tests -v`: 9 passed in a reconstructed review checkout, including record initialization, evidence rules, correction invalidation, private export, installer collision handling and staged relative-reference checks, metadata rejection, generated ChatGPT ZIP contents, and a structurally complete Claude-specific ZIP.
 - `python scripts/package.py`: local manifest, paths, icon, color, starter length, ten skill frontmatters and references. This is not a dashboard acceptance result.
+- The browser documentation branch added `--claude-output` to build a separate Claude archive containing `.claude-plugin/plugin.json` and all ten skills, without the root ChatGPT manifest. An independent local test opened that generated archive and checked its skill links. Claude web upload is still untested.
 - `python scripts/package.py --output ./dist/career-engine-beta.zip`: generated a release ZIP in the initial review. A repeat with the same output correctly refused to overwrite it. `python scripts/package.py --output ./dist/career-engine-beta-verified-2026-12-19.zip` succeeded; opening that archive showed 38 entries and ten skills, including the installer, packager, manifest, icon, checklist, record runtime, license and README. Generated private career data, `.test-work`, and caches were excluded.
 - `python scripts/install_skills.py --target .test-work/live/.agents/skills`: staged ten skills in an isolated local directory. This proves file installation, not successful model activation.
 - A fictional CLI smoke run initialized a private test record, recorded separate verified target-role and career-goal facts, reviewed `foundation.goals`, then passed `validate` and printed “Career foundation: 1 of 6 verified.”
