@@ -8,7 +8,11 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {"plugin.json", ".claude-plugin/plugin.json", "LICENSE", "README.md", "CONTRIBUTING.md", "THIRD_PARTY.md"}
-TREES = ("skills", "assets", "docs", "examples")
+TREES = ("skills", "assets", "docs", "examples", "scripts", "tests")
+REQUIRED_ZIP_FILES = {"plugin.json", "README.md", "LICENSE", "assets/icon.svg",
+                      "scripts/package.py", "scripts/install_skills.py", "tests/test_engine.py",
+                      "skills/career-record/scripts/engine.py",
+                      "skills/career-record/references/checklist.json"}
 
 
 def public_files(root=ROOT):
@@ -35,7 +39,7 @@ def validate_package(root=ROOT):
         prompts = [prompts]
     if not 1 <= len(prompts) <= 3 or len(set(prompts)) != len(prompts) or any(not 1 <= len(p) <= 128 or "@" in p for p in prompts):
         raise ValueError("Starter prompts exceed official constraints")
-    for key, limit in (("displayName", 64), ("shortDescription", 80), ("longDescription", 10000), ("developerName", 80)):
+    for key, limit in (("displayName", 30), ("shortDescription", 30), ("longDescription", 4000), ("developerName", 80)):
         if not 1 <= len(interface[key]) <= limit:
             raise ValueError(f"Invalid {key} length")
     for value in (ext["onboardingSkill"], interface["logo"], interface["composerIcon"]):
@@ -65,7 +69,11 @@ def validate_package(root=ROOT):
         for target in re.findall(r"\]\(([^)]+)\)", text):
             if "://" not in target and not (path.parent / target).exists():
                 raise ValueError(f"Broken skill reference: {target}")
-    public_files(root)
+    files = {p.relative_to(root).as_posix() for p in public_files(root)}
+    if not REQUIRED_ZIP_FILES <= files:
+        raise ValueError("Release ZIP lacks files required by installation instructions")
+    if len(skills) != 10 or any(f"skills/{p.parent.name}/SKILL.md" not in files for p in skills):
+        raise ValueError("Release must contain all ten complete skills")
     return {"skills": len(skills), "starter_characters": [len(x) for x in prompts], "icon": "256x256 SVG", "scope": "local checks; not official dashboard certification"}
 
 
@@ -77,6 +85,9 @@ def build(output, root=ROOT):
     with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as z:
         for p in public_files(root):
             z.write(p, p.relative_to(root).as_posix())
+    with zipfile.ZipFile(output) as z:
+        if not REQUIRED_ZIP_FILES <= set(z.namelist()):
+            raise ValueError("Generated ZIP is incomplete")
 
 
 if __name__ == "__main__":

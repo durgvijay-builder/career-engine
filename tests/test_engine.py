@@ -1,9 +1,13 @@
 import importlib.util
 import json
 from pathlib import Path
+import posixpath
+import re
+import shutil
 import tempfile
 import unittest
 from datetime import date, timedelta
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("engine", ROOT / "skills/career-record/scripts/engine.py")
@@ -18,26 +22,46 @@ install_spec.loader.exec_module(installer)
 
 
 class RecordFlow(unittest.TestCase):
+    def test_every_checklist_item_has_distinct_evidence_categories(self):
+        items = [item for module in engine.checklist() for item in module["items"]]
+        self.assertEqual(len(items), 23)
+        for item in items:
+            kinds = item["required_kinds"]
+            self.assertGreaterEqual(len(kinds), 2, item["id"])
+            self.assertEqual(len(kinds), len(set(kinds)), item["id"])
+            self.assertTrue(item["rule"].strip(), item["id"])
+
     def test_new_resume_and_correction(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             state = engine.init(directory)
             self.assertEqual(engine.progress(state)[0], ("Career foundation", 0, 6))
             self.assertEqual(len(list(directory.glob("*.md"))), 10)
-            engine.set_fact(state, "education", "Graduation 2027", "imported fictional resume")
+            engine.set_fact(state, "education", "BSc Computer Science", "imported fictional resume", kind="education")
             with self.assertRaises(ValueError):
                 engine.set_item(state, "foundation.identity", "verified", ["education"], "Looks accurate")
             self.assertEqual(state["items"]["foundation.identity"]["state"], "missing")
-            engine.set_fact(state, "education", "Graduation 2027", "fictional user confirmed", "user_confirmed", True)
-            engine.set_item(state, "foundation.identity", "verified", ["education"], "User reviewed education and date")
+            engine.set_fact(state, "education", "BSc Computer Science", "fictional user confirmed", "user_confirmed", True, "education")
+            with self.assertRaisesRegex(ValueError, "lacks verified evidence categories"):
+                engine.set_item(state, "foundation.identity", "verified", ["education"], "User reviewed education")
+            claims = [
+                ("name", "Avery Chen", "identity"),
+                ("graduation", "Expected June 2027", "education_dates"),
+                ("location", "City not disclosed", "location"),
+                ("contact", "Email shared only with applications", "contact_decision"),
+            ]
+            for fid, value, kind in claims:
+                engine.set_fact(state, fid, value, "fictional user confirmation", "user_confirmed", True, kind)
+            dependencies = ["education"] + [fid for fid, _, _ in claims]
+            engine.set_item(state, "foundation.identity", "verified", dependencies, "User reviewed name, education and date, location disclosure, and contact choice")
             self.assertEqual(engine.progress(state)[0], ("Career foundation", 1, 6))
-            engine.set_fact(state, "education", "Graduation 2028", "fictional user correction", "user_confirmed", True)
+            engine.set_fact(state, "graduation", "Expected June 2028", "fictional user correction", "user_confirmed", True, "education_dates")
             self.assertEqual(state["items"]["foundation.identity"]["state"], "needs_update")
             self.assertEqual(engine.progress(state)[0], ("Career foundation", 0, 6))
-            self.assertEqual([h["before"]["value"] for h in state["history"] if h["kind"] == "fact" and h["before"]], ["Graduation 2027", "Graduation 2027"])
+            self.assertEqual([h["before"]["value"] for h in state["history"] if h["kind"] == "fact" and h["id"] == "graduation" and h["before"]], ["Expected June 2027"])
             engine.save(directory, state)
             self.assertIn("0 of 6 verified", (directory / "progress.md").read_text(encoding="utf-8"))
-            self.assertIn("Graduation 2028", (directory / "evidence.md").read_text(encoding="utf-8"))
+            self.assertIn("June 2028", (directory / "evidence.md").read_text(encoding="utf-8"))
             self.assertEqual(engine.init(directory)["revision"], state["revision"])
 
     def test_job_unknowns_dedup_and_freshness(self):
@@ -78,6 +102,21 @@ class RecordFlow(unittest.TestCase):
         with self.assertRaises(ValueError):
             engine.set_item(state, "applications.tailored", "verified", ["python"], "Generated a resume")
 
+    def test_v1_completion_migrates_to_review_without_losing_history(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            engine.init(directory)
+            state = engine.fresh()
+            state["schema_version"] = 1
+            state["facts"]["education"] = {"value": "Fictional degree", "source": "user", "basis": "user_confirmed", "status": "verified", "checked_at": engine.now(), "revision": 1}
+            state["items"]["foundation.identity"] = {"state": "verified", "dependencies": ["education"], "note": "Old review", "reviewed_at": engine.now()}
+            (directory / "state.json").write_text(json.dumps(state), encoding="utf-8")
+            migrated = engine.load_state(directory)
+            self.assertEqual(migrated["schema_version"], 2)
+            self.assertEqual(migrated["items"]["foundation.identity"]["state"], "needs_update")
+            self.assertEqual(migrated["facts"]["education"]["value"], "Fictional degree")
+            self.assertTrue(any(h["kind"] == "migration_recheck" for h in migrated["history"]))
+
     def test_private_export_and_view_repair(self):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
@@ -108,12 +147,30 @@ class RecordFlow(unittest.TestCase):
                 installer.install(target)
             output = base / "release.zip"
             package.build(output)
-            import zipfile
             with zipfile.ZipFile(output) as z:
-                names = z.namelist()
-                self.assertIn("plugin.json", names)
-                self.assertIn("skills/get-started/SKILL.md", names)
-                self.assertFalse(any("career-data" in x or x.startswith("tests/") for x in names))
+                names = set(z.namelist())
+                self.assertTrue(package.REQUIRED_ZIP_FILES <= names)
+                self.assertEqual(len([n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]), 10)
+                self.assertIn(".claude-plugin/plugin.json", names)
+                for skill in [n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]:
+                    for target in re.findall(r"\]\(([^)]+)\)", z.read(skill).decode("utf-8")):
+                        if "://" not in target:
+                            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(skill), target))
+                            self.assertTrue(resolved in names or any(n.startswith(resolved.rstrip("/") + "/") for n in names), (skill, target))
+                self.assertFalse(any("career-data" in x or ".test-work" in x or "__pycache__" in x or x.startswith("dist/") for x in names))
+
+    def test_overlong_public_subtitle_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for path in package.public_files():
+                dest = root / path.relative_to(ROOT)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, dest)
+            manifest = json.loads((root / "plugin.json").read_text(encoding="utf-8"))
+            manifest["extensions"]["com.openai"]["interface"]["shortDescription"] = "x" * 31
+            (root / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "shortDescription"):
+                package.validate_package(root)
 
 
 if __name__ == "__main__":

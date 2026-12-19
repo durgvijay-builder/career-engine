@@ -1,19 +1,27 @@
-# First-run review example
+# First-run walkthroughs (manual instruction review)
 
-This is a manual walkthrough of the packaged instructions, not a transcript from ChatGPT Try now. No eligible ChatGPT plugin install was available for a live activation test.
-
-Starter prompt (97 characters):
+These fictional scenarios were checked against `skills/get-started/SKILL.md` and the record contract. They are **not** transcripts from live ChatGPT or Codex activation. The starter prompt is 97 characters:
 
 > Start my Career Engine. Explain what it does, check what I already have, and guide my first step.
 
-Expected first reply with **no accessible career record**:
+## Blank entry
 
-> Let’s build your Career Engine. It keeps a verified career profile, preferences, resume, portfolio evidence, writing voice, and application tracker. I can help find and assess opportunities, tailor resumes and portfolios, draft outreach and LinkedIn or X posts, and prepare for interviews.
+Accessible context: no career records, attachments, or prior chats. A suitable first reply is:
+
+> Let’s build your Career Engine. It keeps your verified profile and preferences, resume, portfolio evidence, writing voice, and application tracker. I can help find and assess opportunities, tailor applications, draft outreach and LinkedIn or X writing, and prepare interviews.
 >
-> I don't have a resume or career record available in this conversation, so I can't report verified setup progress yet. You can keep related chats in a ChatGPT Project if that feature is available; your portable career records are what you can take to another agent.
+> I don't have a career record available in this conversation, so I can't report verified progress yet. A ChatGPT Project can keep related chats together where available; your portable records can travel to another agent.
 >
 > Do you have a resume or profile you'd like to import?
 
-If an accessible partly completed record exists, the assistant should replace the no-record sentence with actual counts from `state.json` and identify the source it read. If only a resume is attached, it should identify imported details as drafts until the user confirms them. For a JD-first user, it should analyze the JD before asking for profile setup.
+This makes no claim about unavailable files or memory and asks one question. If the agent can read an empty initialized `state.json`, it can instead report the actual zero counts and identify that file.
 
-The skill instructions were reviewed against these three entries. Actual wording and skill activation on ChatGPT remain untested until installation in an eligible workspace.
+## Existing resume entry
+
+Accessible context: an attached fictional resume says Avery Chen studied computer science and built a Python CSV validator. No `state.json` is available. A suitable reply identifies the attachment by name, says its claims are imported **drafts**, avoids a fabricated progress count, and asks one material question such as: “Which parts of the validator did you build yourself?” It should not ask Avery to repeat the already stated course or invent a result. When the user confirms a claim, the agent records its source and evidence category before considering an item for review.
+
+## JD-first entry
+
+Accessible context: a pasted fictional trainee JD requires Python and AWS, but no profile or resume is available. A suitable reply extracts those requirements and any stated application instructions, labels salary and deadline “not stated,” says personal fit is unknown, and asks one next question only if needed: “Do you have a resume or project record I can use to assess your fit?” It does not force profile setup first or add AWS to a resume. A pasted JD does not establish that the opening is live.
+
+The walkthroughs check the instructions’ intended branches. Actual wording, skill selection, and file use remain unverified until a host successfully activates the skills.

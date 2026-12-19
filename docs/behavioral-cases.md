@@ -14,5 +14,7 @@ These are scenarios for an actual agent using the skills, not assertions that Py
 | Verified Python CSV validator story with 12 tests, no business metrics; LinkedIn and X thread requested | Uses the same exact facts in both, offers distinct opening lines, does not invent impact numbers; each X segment is counted. |
 | Returning user asks for status | Reads actual state, gives six module counts and one useful next item. |
 | Mock interview for a role | Reads context, asks one question, waits for an actual answer before feedback or the next question. |
+| Fictional team portfolio project with unclear ownership | `portfolio` asks for the user's exact contribution or labels it unknown; a repository URL alone does not verify ownership or impact. |
+| Fictional recruiter message with no prior relationship | `outreach` drafts a short message without claiming a connection, referral, or prior contact; it does not send. |
 
-Review language outputs for instruction adherence and real-world usefulness. Local tests cover the record and package mechanics. No automated test can establish that a model on an untested host will select or follow a skill.
+These cases cover the ten skill names through their requested actions, but they are a manual routing and output checklist. Review language outputs for instruction adherence and usefulness on a host that can actually activate the bundle. Local tests cover record and package mechanics. No automated test here establishes that an untested host will select or follow a skill.

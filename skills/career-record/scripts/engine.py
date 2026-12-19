@@ -8,7 +8,6 @@ import json
 from pathlib import Path
 import re
 import shutil
-import tempfile
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import zipfile
 
@@ -29,8 +28,12 @@ def checklist():
     return read_json(ROOT / "references" / "checklist.json")
 
 
+def specifications():
+    return {item["id"]: item for module in checklist() for item in module["items"]}
+
+
 def fresh():
-    return {"schema_version": 1, "revision": 0, "facts": {}, "jobs": {},
+    return {"schema_version": 2, "revision": 0, "facts": {}, "jobs": {},
             "items": {i["id"]: {"state": "missing", "dependencies": [], "note": "", "reviewed_at": None}
                       for m in checklist() for i in m["items"]}, "history": []}
 
@@ -46,7 +49,7 @@ def nonempty(value, label):
 
 
 def validate(state):
-    if state.get("schema_version") != 1:
+    if state.get("schema_version") != 2:
         raise ValueError("Unsupported state schema; do not overwrite it")
     if set(state["items"]) != set(fresh()["items"]):
         raise ValueError("Checklist differs from version 1")
@@ -54,11 +57,13 @@ def validate(state):
         valid_id(fid)
         nonempty(fact["value"], "value")
         nonempty(fact["source"], "source")
+        valid_id(fact["kind"])
         if fact["status"] not in STATES or fact["basis"] not in BASES:
             raise ValueError("Invalid fact status or basis")
         if fact["status"] == "verified" and fact["basis"] == "inference":
             raise ValueError("Inference cannot be verified")
-    for item in state["items"].values():
+    specs = specifications()
+    for iid, item in state["items"].items():
         if item["state"] not in STATES:
             raise ValueError("Invalid item state")
         for fid in item["dependencies"]:
@@ -66,8 +71,38 @@ def validate(state):
                 raise ValueError(f"Unknown dependency {fid}")
             if item["state"] == "verified" and state["facts"][fid]["status"] != "verified":
                 raise ValueError("Verified item depends on unverified fact")
-        if item["state"] == "verified" and (not item["note"].strip() or not item["reviewed_at"] or not item["dependencies"]):
-            raise ValueError("Verification requires dependencies and a dated review note")
+        if item["state"] == "verified":
+            if not item["note"].strip() or not item["reviewed_at"]:
+                raise ValueError("Verification requires a dated review note")
+            kinds = {state["facts"][fid]["kind"] for fid in item["dependencies"]}
+            missing = set(specs[iid]["required_kinds"]) - kinds
+            if missing:
+                raise ValueError(f"{iid} lacks verified evidence categories: {', '.join(sorted(missing))}")
+
+
+def migrate_v1(state):
+    """Preserve old facts and history; old completion claims need a new review."""
+    if state.get("schema_version") != 1:
+        return state
+    for fact in state["facts"].values():
+        fact.setdefault("kind", "general")
+    for iid, item in state["items"].items():
+        if item["state"] == "verified":
+            before = item.copy()
+            item["state"] = "needs_update"
+            item["reviewed_at"] = None
+            record(state, "migration_recheck", iid, before, item.copy())
+    state["schema_version"] = 2
+    return state
+
+
+def load_state(directory):
+    state = read_json(directory / "state.json")
+    if state.get("schema_version") == 1:
+        state = migrate_v1(state)
+        save(directory, state)
+    validate(state)
+    return state
 
 
 def record(state, kind, identifier, before, after):
@@ -76,14 +111,15 @@ def record(state, kind, identifier, before, after):
                              "id": identifier, "before": before, "after": after})
 
 
-def set_fact(state, fid, value, source, basis="inference", verified=False):
+def set_fact(state, fid, value, source, basis="inference", verified=False, kind="general"):
     valid_id(fid)
     nonempty(value, "value")
     nonempty(source, "source")
+    valid_id(kind)
     if basis not in BASES or (verified and basis == "inference"):
         raise ValueError("Verification requires user confirmation or inspected source evidence")
     before = state["facts"].get(fid)
-    after = {"value": value, "source": source, "basis": basis,
+    after = {"value": value, "source": source, "basis": basis, "kind": kind,
              "status": "verified" if verified else "draft", "checked_at": now(),
              "revision": (before["revision"] + 1) if before else 1}
     state["facts"][fid] = after
@@ -107,6 +143,9 @@ def set_item(state, iid, status, dependencies, note):
         nonempty(note, "Review note describing the rule check")
         if not dependencies or any(state["facts"][x]["status"] != "verified" for x in dependencies):
             raise ValueError("Verified items require verified fact dependencies")
+        missing = set(specifications()[iid]["required_kinds"]) - {state["facts"][x]["kind"] for x in dependencies}
+        if missing:
+            raise ValueError(f"{iid} lacks verified evidence categories: {', '.join(sorted(missing))}")
     before = state["items"][iid].copy()
     after = {"state": status, "dependencies": dependencies, "note": note,
              "reviewed_at": now() if status == "verified" else None}
@@ -202,9 +241,9 @@ def progress_md(state):
 
 def evidence_md(state):
     lines = ["# Evidence bank", "", f"Generated from state.json revision {state['revision']}. Do not edit this view.", "",
-             "| ID | Value | Status / basis | Source | Revision |", "| --- | --- | --- | --- | --- |"]
+             "| ID | Value | Kind | Status / basis | Source | Revision |", "| --- | --- | --- | --- | --- | --- |"]
     for fid, f in state["facts"].items():
-        lines.append(f"| {fid} | {safe_text(f['value'])} | {f['status']} / {f['basis']} | {safe_text(f['source'])} | {f['revision']} |")
+        lines.append(f"| {fid} | {safe_text(f['value'])} | {f['kind']} | {f['status']} / {f['basis']} | {safe_text(f['source'])} | {f['revision']} |")
     return "\n".join(lines) + "\n"
 
 
@@ -247,8 +286,7 @@ def save(directory, state):
 
 def init(directory):
     if (directory / "state.json").exists():
-        state = read_json(directory / "state.json")
-        validate(state)
+        state = load_state(directory)
         render(directory, state)
         return state
     if any(directory.iterdir()):
@@ -293,6 +331,7 @@ def main(argv=None):
     p.add_argument("--value", required=True)
     p.add_argument("--source", required=True)
     p.add_argument("--basis", choices=sorted(BASES), default="inference")
+    p.add_argument("--kind", default="general", help="Evidence category from checklist.json")
     p.add_argument("--verified", action="store_true", help="Attest that the stated verification actually occurred")
     p = commands.add_parser("item")
     p.add_argument("id")
@@ -313,10 +352,9 @@ def main(argv=None):
             if args.command == "init":
                 init(directory)
             else:
-                state = read_json(directory / "state.json")
-                validate(state)
+                state = load_state(directory)
                 if args.command == "fact":
-                    set_fact(state, args.id, args.value, args.source, args.basis, args.verified)
+                    set_fact(state, args.id, args.value, args.source, args.basis, args.verified, args.kind)
                     save(directory, state)
                 elif args.command == "item":
                     set_item(state, args.id, args.state, args.depends, args.note)

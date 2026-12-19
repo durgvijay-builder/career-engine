@@ -1,22 +1,25 @@
 # Verification and platform status
 
-Checked on 18 December 2026 in the workspace on Windows. This log distinguishes local mechanics from model behavior and live host activation.
+Public beta review, 19 December 2026, Windows workspace. Test results below distinguish deterministic package behavior from agent responses. The official [OpenAI submission fields](https://developers.openai.com/plugins/deploy/submission) currently limit displayName and shortDescription to 30 characters, longDescription to 4,000, and each defaultPrompt to 128; the [package guide](https://developers.openai.com/plugins/build/plugins) places OpenAI metadata under `extensions.com.openai`. Our local validator checks those limits. OpenAI dashboard validation, policy review, approval, and public publication are separate steps and were **not** run.
 
-## Implemented and locally tested
+## Local checks completed
 
-- Python standard-library record initialization, provenance, verified-only counts, correction history, dependency invalidation, generated-view consistency, job canonicalization, null salary/deadline, stale/blocked/closed states, private export and public ZIP allowlist: `python -m unittest discover -s tests -v`.
-- Portable manifest field/path/icon/starter checks: `python scripts/package.py`. This is a local check against the current documented rules, not official OpenAI dashboard validation.
-- Claude Code 2.1.347: an earlier `claude plugin validate .` recognized ten skills. This validates packaging and discovery inventory, not activation by a live model. The executable was no longer available at the final check, so this was not rerun.
-- Skill staging to a temporary local directory and collision refusal: test suite. It does not change the user’s installed skills.
-- Release ZIP `dist/career-engine-0.1.0-final.zip`: allowlisted public files only, no private record paths. Relative Markdown links checked with no broken targets. The [first-run example](first-run-example.md) was reviewed against onboarding instructions; it is not a live ChatGPT transcript.
+- `python -m unittest discover -s tests -v`: record initialization, required evidence categories, incomplete and completed identity review, verified-only counts, correction invalidation, version 1 migration, job unknowns/staleness, private export, installer collision handling, metadata rejection, and generated ZIP contents.
+- `python scripts/package.py`: local manifest, paths, icon, color, starter length, ten skill frontmatters and references. This is not a dashboard acceptance result.
+- `python scripts/package.py --output ./dist/career-engine-beta.zip`: generated a release ZIP. The archive was opened and checked for root installer and packager scripts, tests, manifest, icon, all ten skill instructions and sibling references, checklist, record runtime, license and README. Generated private career data, `.test-work`, and caches were excluded.
+- `python scripts/install_skills.py --target .test-work/live/.agents/skills`: staged ten skills in an isolated local directory. This proves file installation, not successful model activation.
+- A fictional CLI smoke run initialized a private test record, recorded separate verified target-role and career-goal facts, reviewed `foundation.goals`, then passed `validate` and printed “Career foundation: 1 of 6 verified.”
+- [First-run walkthroughs](first-run-example.md) and [behavioral cases](behavioral-cases.md) were reviewed against instructions using fictional blank, resume and JD inputs. They are manual checks, not model transcripts.
 
-## Documented, not live tested
+## Host activation results
 
-- ChatGPT web plugin import, installation, and **Try now** first reply. No eligible plugin UI session was available for testing. The default prompt and onboarding skill are locally checked; actual first reply requires a ChatGPT test install.
-- Codex full plugin installation/UI activation. Codex CLI 0.179.0-alpha.5.1 is present; skill copy staging was tested, not a live model session.
-- Claude Code live `--plugin-dir .` conversation and skill routing. Validation passed but no live model response was generated.
-- Gemini CLI activation: CLI unavailable locally. Directory staging was tested only.
-- Manual chatbot fallback: reviewed as instructions; no other chatbot connected.
-- Live job finding, PDF/DOCX rendering, website build/hosting, external sending/application: require the user’s real request, host tools and accounts. No live job or employer record was invented to test these.
+| Host | Observed result | Status |
+| --- | --- | --- |
+| ChatGPT web | No eligible plugin draft or installed Try now card was available. | ZIP metadata checked locally only; upload, review, publication and first reply untested. |
+| Codex CLI 0.179.0-alpha.5.1 | A read-only isolated run selected `get-started`, then could not read its file because the local app runtime provisioning service was unavailable. Its fallback reply explicitly said it had not inspected the workspace. | Discovery observed; activation and useful first reply **failed to verify**. No other skills were run live. |
+| Claude Code | An earlier repository check with `claude plugin validate .` listed ten skills. The executable was unavailable in this review environment. | Prior structural validation only; live output untested. |
+| Gemini CLI | Executable unavailable. | Directory layout and documented `/skills list` path only; live output untested. |
 
-The [behavioral scenarios](behavioral-cases.md) give the review matrix for first run, JD-first, corrections, applications, social writing and interview practice. A separate independent agent evaluation was attempted but the approval service returned a usage-limit rejection, so no independent model behavior pass was completed. No approval bypass was used.
+Job search, resume tailoring, LinkedIn/X writing, portfolio contribution claims, outreach and interview practice were reviewed in their `SKILL.md` instructions and fictional behavioral cases. They were not executed on a live host. The package does not claim those outputs were observed. Actual live job freshness, document rendering, accounts, external sending and application submission are outside this local beta check.
+
+**Current verdict:** ready for local beta testing of the package and record engine. Public submission readiness remains unverified until an eligible OpenAI dashboard validates the ZIP and host activation cases pass. A public GitHub repository alone does not create a ChatGPT Try now card.

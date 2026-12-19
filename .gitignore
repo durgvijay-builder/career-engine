@@ -1,5 +1,7 @@
 # Private records must never enter the public package.
 career-data/
+.agents/skills/
+.gemini/skills/
 .career-engine/
 private/
 exports/

@@ -13,7 +13,7 @@
       "onboardingSkill": "./skills/get-started/SKILL.md",
       "interface": {
         "displayName": "Career Engine",
-        "shortDescription": "Your career facts, ready for your next step",
+        "shortDescription": "Your portable career workspace",
         "longDescription": "Keep portable career records with explicit verification. Discover opportunities using available browsing, prepare truthful applications and portfolios, draft professional writing, and practice interviews.",
         "developerName": "Career Engine contributors",
         "category": "Productivity",

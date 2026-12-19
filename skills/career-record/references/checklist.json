@@ -5,32 +5,61 @@
       {
         "id": "foundation.identity",
         "label": "Identity and education",
-        "rule": "User confirms relevant education, dates, location and intended contact fields."
+        "rule": "User reviews preferred name, education, education dates, location or explicit nondisclosure, and intended contact fields or explicit nondisclosure. Each has a separate verified fact and source.",
+        "required_kinds": [
+          "identity",
+          "education",
+          "education_dates",
+          "location",
+          "contact_decision"
+        ]
       },
       {
         "id": "foundation.skills",
         "label": "Skills and honest levels",
-        "rule": "User confirms each listed skill level with an example or explicitly recorded self-assessment."
+        "rule": "User confirms each listed skill level with an example or explicitly recorded self-assessment. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "skill",
+          "skill_level"
+        ]
       },
       {
         "id": "foundation.evidence",
         "label": "Experience and project evidence",
-        "rule": "At least one project or work entry has exact contribution, dates, source and verification basis reviewed."
+        "rule": "At least one project or work entry has exact contribution, dates, source and verification basis reviewed. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "contribution",
+          "evidence_source"
+        ]
       },
       {
         "id": "foundation.goals",
         "label": "Target roles and direction",
-        "rule": "User confirms target roles and current career goals."
+        "rule": "User confirms target roles and current career goals. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "target_role",
+          "career_goal"
+        ]
       },
       {
         "id": "foundation.constraints",
         "label": "Practical preferences",
-        "rule": "User reviews location, work mode, availability, eligibility and pay preferences; unknowns remain explicit."
+        "rule": "User reviews location, work mode, availability and pay preference or explicit nondisclosure. Each has a separate verified fact and source.",
+        "required_kinds": [
+          "location_preference",
+          "work_mode",
+          "availability",
+          "pay_decision"
+        ]
       },
       {
         "id": "foundation.swot",
         "label": "Strengths and gaps",
-        "rule": "User reviews evidence-backed strengths, gaps and labeled interpretations."
+        "rule": "User reviews evidence-backed strengths, gaps and labeled interpretations. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "strength",
+          "gap"
+        ]
       }
     ]
   },
@@ -40,22 +69,38 @@
       {
         "id": "jobs.criteria",
         "label": "Search criteria",
-        "rule": "User confirms the reusable non-identifying search criteria and hard constraints."
+        "rule": "User confirms the reusable non-identifying search criteria and hard constraints. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "search_role",
+          "search_constraints"
+        ]
       },
       {
         "id": "jobs.shortlist",
         "label": "Checked shortlist",
-        "rule": "At least one actual listing has source, checked date and explicit live-status evidence; unknown conditions are recorded."
+        "rule": "At least one actual listing and a separate live-status check have source and checked date; unknown conditions are recorded. A pasted listing alone cannot verify live status.",
+        "required_kinds": [
+          "listing",
+          "listing_check"
+        ]
       },
       {
         "id": "jobs.fit",
         "label": "Evidence fit map",
-        "rule": "User reviews a requirement-to-proof map and understands unknowns, gaps and constraints."
+        "rule": "User reviews a requirement-to-proof map and understands unknowns, gaps and constraints. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "job_requirement",
+          "evidence_map"
+        ]
       },
       {
         "id": "jobs.tracker",
         "label": "Tracker review",
-        "rule": "User reviews current application statuses and next actions; submitted status has explicit confirmation."
+        "rule": "User reviews current application statuses and next actions; submitted status has explicit confirmation. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "application_status",
+          "next_action"
+        ]
       }
     ]
   },
@@ -65,17 +110,30 @@
       {
         "id": "applications.master",
         "label": "Master resume",
-        "rule": "User reviews every claim against verified evidence and confirms current dates and contact details."
+        "rule": "User reviews every claim against verified evidence and confirms current dates and contact details. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "resume_claims",
+          "resume_review"
+        ]
       },
       {
         "id": "applications.tailored",
         "label": "Tailored application",
-        "rule": "User reviews the requested deliverables against JD instructions, evidence ledger and required format checks."
+        "rule": "User reviews the requested deliverables against JD instructions, evidence ledger and required format checks. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "jd_instructions",
+          "tailored_deliverables",
+          "tailored_review"
+        ]
       },
       {
         "id": "applications.review",
         "label": "Final factuality review",
-        "rule": "User confirms every deliverable is accurate and any remaining submission blockers are resolved."
+        "rule": "User confirms every deliverable is accurate and any remaining submission blockers are resolved. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "factuality_review",
+          "format_review"
+        ]
       }
     ]
   },
@@ -85,22 +143,39 @@
       {
         "id": "presence.case",
         "label": "Case study",
-        "rule": "User verifies problem, exact contribution, tools, results, lessons and evidence links for a real case."
+        "rule": "User verifies problem, exact contribution, tools, results, lessons and evidence links for a real case. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "case_contribution",
+          "case_evidence",
+          "case_result_or_limit"
+        ]
       },
       {
         "id": "presence.profile",
         "label": "Professional profile",
-        "rule": "User reviews headline, About, experience and skills against verified records."
+        "rule": "User reviews headline, About, experience and skills against verified records. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "profile_headline",
+          "profile_proof"
+        ]
       },
       {
         "id": "presence.voice",
         "label": "Writing voice",
-        "rule": "User accepts voice preferences and at least one actual example."
+        "rule": "User accepts voice preferences and at least one actual example. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "voice_preferences",
+          "voice_example"
+        ]
       },
       {
         "id": "presence.story",
         "label": "Professional story",
-        "rule": "User reviews a drafted story against evidence and accepts its platform-specific wording."
+        "rule": "User reviews a drafted story against evidence and accepts its platform-specific wording. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "story_evidence",
+          "story_review"
+        ]
       }
     ]
   },
@@ -110,17 +185,29 @@
       {
         "id": "outreach.context",
         "label": "Recipient context",
-        "rule": "User confirms recipient, goal, relationship and prior contact or lack of it."
+        "rule": "User confirms recipient, goal, relationship and prior contact or lack of it. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "recipient",
+          "relationship"
+        ]
       },
       {
         "id": "outreach.draft",
         "label": "Reviewed message",
-        "rule": "User checks recipient, proof, tone, length and contact rules in the draft."
+        "rule": "User checks recipient, proof, tone, length and contact rules in the draft. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "message_draft",
+          "message_review"
+        ]
       },
       {
         "id": "outreach.followup",
         "label": "Follow-up plan",
-        "rule": "User reviews last-contact evidence, timing and a meaningful reason for a follow-up; no send implied."
+        "rule": "User reviews last-contact evidence, timing and a meaningful reason for a follow-up; no send implied. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "prior_contact",
+          "followup_reason"
+        ]
       }
     ]
   },
@@ -130,17 +217,29 @@
       {
         "id": "interview.prep",
         "label": "Role preparation",
-        "rule": "User reviews role-specific questions and answer outlines tied to actual evidence and gaps."
+        "rule": "User reviews role-specific questions and answer outlines tied to actual evidence and gaps. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "interview_role",
+          "answer_evidence"
+        ]
       },
       {
         "id": "interview.mock",
         "label": "Mock session",
-        "rule": "At least one question was answered by the user and feedback was reviewed; generated questions alone do not count."
+        "rule": "At least one question was answered by the user and feedback was reviewed; generated questions alone do not count. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "mock_answer",
+          "mock_feedback"
+        ]
       },
       {
         "id": "interview.actions",
         "label": "Practice improvements",
-        "rule": "User agrees specific improvement actions based on observed answers."
+        "rule": "User agrees specific improvement actions based on observed answers. Record separate verified facts for its required evidence categories and a dated review note.",
+        "required_kinds": [
+          "observed_feedback",
+          "practice_plan"
+        ]
       }
     ]
   }
