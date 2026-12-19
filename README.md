@@ -42,7 +42,7 @@ A browser chat may have no access to local files or reliable file saving. In tha
 
 ## Use from a local coding agent
 
-Clone this repository or extract a plugin ZIP into a trusted folder. Run commands from that folder. Python 3.10+ is required for the optional installer and record helper; the skills themselves are Markdown.
+Clone this repository into a trusted folder. The ChatGPT release ZIP also contains the local installer; the smaller Claude web ZIP is for upload and does not contain those scripts. Run commands from the source checkout or extracted ChatGPT ZIP. Python 3.10+ is required for the optional installer and record helper; the skills themselves are Markdown.
 
 | Host | Local setup | What was tested |
 | --- | --- | --- |
