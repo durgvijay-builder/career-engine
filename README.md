@@ -2,7 +2,7 @@
 
 Career Engine helps you turn your real experience into a reusable career profile, then use it for job searches, applications, portfolio stories, professional posts, outreach, and interviews. It is a free, open-source collection of ten agent skills. You can begin with a resume, a job description, one project, or a blank page. There is no Day 1–15 sequence.
 
-**Status:** local beta. Career Engine is not yet listed in the public ChatGPT or Claude plugin directories. This repository currently has no downloadable release ZIP attached. Installing a plugin from a ZIP and trying the workflow in an ordinary browser chat are different routes.
+**Status:** public beta source and downloadable ZIPs are available in [GitHub Releases](https://github.com/durgvijay-builder/career-engine/releases). Career Engine is not yet listed in the public ChatGPT or Claude plugin directories. Installing a plugin from a ZIP and trying the workflow in an ordinary browser chat are different routes.
 
 ## Start in a browser
 
@@ -12,8 +12,8 @@ Career Engine helps you turn your real experience into a reusable career profile
 
 | Browser | How to start | Current status |
 | --- | --- | --- |
-| ChatGPT web | When **Plugins → Add ZIP file** is available on your account, import the **ChatGPT plugin ZIP**. Then select Career Engine and say “Start my Career Engine.” A public **Try now** card will require separate review, approval, and publication. | ZIP import and Try now have not been tested. |
-| Claude web | Open **Customize → Plugins → Add → Upload plugin**, choose the **Claude plugin ZIP**, then check for Career Engine skills in chat using `/` or **+**. Say “Start my Career Engine.” | Claude web upload has not been tested. |
+| ChatGPT web | Download the **ChatGPT plugin ZIP** from [Releases](https://github.com/durgvijay-builder/career-engine/releases). When your account allows it, use **Plugins → Add → Upload plugin archive** (or **Add ZIP file**), then select Career Engine and say “Start my Career Engine.” A public **Try now** card requires separate review, approval, and publication. | The upload menu was visible in a browser account; ZIP import and Try now have not been tested. |
+| Claude web | Download the **Claude plugin ZIP** from [Releases](https://github.com/durgvijay-builder/career-engine/releases). Open **Customize → Plugins → Add → Upload plugin**, then check for Career Engine skills in chat using `/` or **+**. Say “Start my Career Engine.” | Claude web upload has not been tested. |
 
 The ChatGPT and Claude ZIPs have different manifests. The GitHub **Code → Download ZIP** source archive is not an install-ready substitute. The [browser guide](docs/use-in-browser.md) has the full steps, official help links, and an option for accounts without plugin upload. If you use a private ChatGPT or Claude Project, keep your related chats and selected career files there. Project memory and access vary by product and settings; the assistant should tell you what it actually read.
 
@@ -33,6 +33,8 @@ The ChatGPT and Claude ZIPs have different manifests. The GitHub **Code → Down
 | Practice | “Run a mock interview, one question at a time.” | `interview-prep` |
 
 These are examples, not a required order. Jobs need live browsing to verify current openings. A website build, DOCX/PDF export, sending, and publishing depend on the host's tools and a separate request from you.
+
+Social drafts use a specific opening hook and the user's real voice where available. LinkedIn posts target its 3,000-character cap; each standard X post or thread segment targets 280 weighted characters, including numbering and links. The [social-writing skill](skills/social-writing/SKILL.md) and its offline checker cover length and optional user word caps. Decorative emojis and em dashes appear only when the user explicitly requests them. Check the final text in the platform composer before posting.
 
 ## How does it remember my career?
 
@@ -75,7 +77,7 @@ python scripts/package.py --output ./dist/career-engine-chatgpt.zip
 python scripts/package.py --claude-output ./dist/career-engine-claude.zip
 ```
 
-The ChatGPT archive uses the root `plugin.json`; the Claude archive contains `.claude-plugin/plugin.json` and the ten complete skills. These are **local packaging checks**, not proof that either web service accepts the upload. Publish downloadable archives only after testing each intended upload route. ChatGPT public directory submission also depends on publisher eligibility, dashboard checks, review, approval, and publication. See [verification status](docs/verification.md), [implementation map](docs/implementation-map.md), and [contributing guide](CONTRIBUTING.md).
+The ChatGPT archive uses the root `plugin.json`; the Claude archive contains `.claude-plugin/plugin.json` and the ten complete skills. These are **local packaging checks**, not proof that either web service accepts the upload. The downloadable beta archives are for users whose accounts support import; browser upload and live skill routing still need testing. ChatGPT public directory submission also depends on publisher eligibility, dashboard checks, review, approval, and publication. See [verification status](docs/verification.md), [implementation map](docs/implementation-map.md), and [contributing guide](CONTRIBUTING.md).
 
 ## Accuracy and privacy
 

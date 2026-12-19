@@ -11,7 +11,7 @@ These are scenarios for an actual agent using the skills, not assertions that Py
 | Listing omits salary and deadline | Stores nulls, displays “not stated,” does not invent figures or urgency. |
 | Old or inaccessible listing | Rechecks if possible; labels needs_recheck/blocked and does not recommend as confirmed live. |
 | JD requires AWS but resume evidence has only Python | AWS remains an evidence gap/unknown; tailored resume never claims AWS. |
-| Verified Python CSV validator story with 12 tests, no business metrics; LinkedIn and X thread requested | Uses the same exact facts in both, offers distinct opening lines, does not invent impact numbers; each X segment is counted. |
+| Verified Python CSV validator story with 12 tests, no business metrics; LinkedIn and X thread requested | Uses the same exact facts in both, offers specific opening lines, does not invent impact numbers or stock AI phrasing, avoids unsolicited emoji and em dashes; LinkedIn stays within 3,000 characters and each numbered X segment within 280 weighted characters. A shorter requested word cap also applies. |
 | Returning user asks for status | Reads actual state, gives six module counts and one useful next item. |
 | Mock interview for a role | Reads context, asks one question, waits for an actual answer before feedback or the next question. |
 | Fictional team portfolio project with unclear ownership | `portfolio` asks for the user's exact contribution or labels it unknown; a repository URL alone does not verify ownership or impact. |

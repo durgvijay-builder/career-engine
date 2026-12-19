@@ -12,9 +12,11 @@ TREES = ("skills", "assets", "docs", "examples", "scripts", "tests")
 REQUIRED_ZIP_FILES = {"plugin.json", "README.md", "LICENSE", "assets/icon.svg",
                       "scripts/package.py", "scripts/install_skills.py", "tests/test_engine.py",
                       "skills/career-record/scripts/engine.py",
-                      "skills/career-record/references/checklist.json"}
+                      "skills/career-record/references/checklist.json",
+                      "skills/social-writing/scripts/check_post_length.py"}
 CLAUDE_REQUIRED_FILES = {".claude-plugin/plugin.json", "skills/get-started/SKILL.md",
-                         "skills/career-record/references/record-contract.md"}
+                         "skills/career-record/references/record-contract.md",
+                         "skills/social-writing/scripts/check_post_length.py"}
 
 
 def public_files(root=ROOT):
