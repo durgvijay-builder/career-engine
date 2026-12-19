@@ -143,6 +143,12 @@ class RecordFlow(unittest.TestCase):
             target = base / "skills"
             self.assertEqual(len(installer.install(target)), 10)
             self.assertTrue((target / "get-started/SKILL.md").exists())
+            self.assertTrue((target / "career-record/scripts/engine.py").is_file())
+            self.assertTrue((target / "career-record/references/checklist.json").is_file())
+            for skill_file in target.glob("*/SKILL.md"):
+                for reference in re.findall(r"\]\(([^)]+)\)", skill_file.read_text(encoding="utf-8")):
+                    if "://" not in reference:
+                        self.assertTrue((skill_file.parent / reference).resolve().is_file(), (skill_file, reference))
             with self.assertRaises(ValueError):
                 installer.install(target)
             output = base / "release.zip"
