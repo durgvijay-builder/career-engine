@@ -226,8 +226,8 @@ def build_claude(output, root=ROOT):
     if output.exists():
         raise ValueError("Output exists; choose a new release filename")
     files = [p for p in public_files(root)
-             if p.relative_to(root).as_posix() in {".claude-plugin/plugin.json", "LICENSE", "README.md"}
-             or p.relative_to(root).parts[0] == "skills"]
+             if p.relative_to(root).as_posix() in {".claude-plugin/plugin.json", "LICENSE", "README.md", "CONTRIBUTING.md", "THIRD_PARTY.md"}
+             or p.relative_to(root).parts[0] in {"skills", "assets", "docs", "examples"}]
     with zipfile.ZipFile(output, "x", zipfile.ZIP_DEFLATED) as z:
         for p in files:
             z.write(p, p.relative_to(root).as_posix())

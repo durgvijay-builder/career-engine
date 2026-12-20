@@ -1,16 +1,18 @@
-# Use Career Engine in a browser
+← [Back to README](../README.md) · [Browser Guide](use-in-browser.md) · [Example Start](../examples/fictional-start.md) · [Verification](verification.md) · [CLI Guide](../skills/career-record/references/cli.md)
 
-Career Engine keeps a checked career profile and uses it to find opportunities, tailor applications, write portfolio and social content, draft outreach, and prepare for interviews. You can start with a resume, a job description, one project, or nothing. There is no numbered course to finish first.
+# Use Career Engine in your browser
 
-There are three ways to use it:
+Start with a resume, a job description, one project, or a blank page. Career Engine helps you keep a truthful profile and use it for jobs, applications, posts, outreach, and interviews. There is no course to finish first.
 
-- **Install from a GitHub URL** when the repository is public and the host supports marketplace import.
-- **Install from a ZIP** when the host allows plugin archive upload.
-- **Try it without installing** by pasting the starter message below into a normal chat. This is a manual preview. It does not install the ten skills or give the chat durable file storage.
+## 1. Choose how to start
 
-A GitHub source-code ZIP and a plugin installation ZIP are different files. GitHub-URL installation requires the repository to be public.
+- **Use a ZIP:** download the archive for your chatbot from [v0.2.0 Releases](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0). Your account must support plugin uploads.
+- **Use the GitHub URL:** this repo is public. If your host supports marketplace import, use `https://github.com/durgvijay-builder/career-engine`.
+- **Use a starter message:** paste the [prompt below](#try-it-in-any-chat) into any chatbot. No install is needed. This previews the approach; it does not load the ten skills or give the chat lasting file storage.
 
-## Which clients support GitHub-URL installs
+Choose the ChatGPT ZIP for ChatGPT and the Claude ZIP for Claude. GitHub’s **Code → Download ZIP** is a source-code download, not a plugin installation archive.
+
+### Check the options for your chatbot
 
 | Client | GitHub URL marketplace | ZIP upload | Starter prompt |
 | --- | --- | --- | --- |
@@ -21,29 +23,53 @@ A GitHub source-code ZIP and a plugin installation ZIP are different files. GitH
 | Gemini CLI | Yes. `gemini extensions install https://github.com/durgvijay-builder/career-engine`. | Local path install. | Optional. |
 | Other chatbots | Usually no. | Usually no. | Yes. Use the starter below and Markdown records. |
 
-Live results for these routes are listed in [verification](verification.md). A documented install path is not a claim that this repository has already been uploaded or activated on that host.
+These are documented routes. They have not all been tested live. Check the [verification report](verification.md) before choosing one.
 
-## ChatGPT on the web
+## 2. Set up ChatGPT
 
-**If Career Engine appears in the plugin directory:** Open **Plugins**, find **Career Engine**, select **Install**, then use **Try now** or say “Start my Career Engine.” The public listing is not live yet.
+### If your account has ZIP upload
 
-**If you have the [Career Engine ChatGPT plugin ZIP](https://github.com/durgvijay-builder/career-engine/releases) and your account allows archive upload:** Open **Plugins** on ChatGPT web, select **Add → Upload plugin archive** (or **Add ZIP file**), choose the ZIP, and start a conversation with Career Engine. This is a personal copy; it will not update automatically when GitHub changes. The option depends on your account or workspace. This ZIP import has not been tested live. [ChatGPT plugin help](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)
+1. Download `career-engine-chatgpt-v0.2.0.zip` from the [release page](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0).
+2. Open **Plugins → Add → Upload plugin archive** (sometimes called **Add ZIP file**).
+3. Choose the ZIP. Start a chat with Career Engine and say `Start my Career Engine.`
 
-**Workspace admins:** In Admin → Plugins, import the marketplace from `https://github.com/durgvijay-builder/career-engine`. The repository provides `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`. Workspace import has not been tested live. [GitHub marketplace import help](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)
+The upload option depends on your account or workspace. This creates a personal copy; GitHub changes will not update it automatically. **We have not tested this ZIP upload live.** See [ChatGPT’s plugin help](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt).
 
-**If neither option is available:** Use the [no-install starter](#try-it-in-any-chat) below. Optionally create a private ChatGPT **Project** named Career Engine, keep related chats there, and add your selected career files as Project sources. Project memory and file access depend on settings; check what the assistant can actually read. [ChatGPT Projects help](https://help.openai.com/en/articles/10169521-projects-in-chatgpt)
+### If you manage a workspace
 
-## Claude on the web and in Cowork
+Open **Admin → Plugins** and import `https://github.com/durgvijay-builder/career-engine`. The repo includes `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json`. Workspace import has not been tested live. See [GitHub marketplace import help](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github).
 
-**GitHub marketplace, once the repository is public:** Open **Customize → Plugins → Add marketplace** and enter `https://github.com/durgvijay-builder/career-engine`. Install Career Engine from that marketplace. This route uses `.claude-plugin/marketplace.json`. It has not been tested live.
+### If neither option is available
 
-**If you have the [Claude-compatible Career Engine ZIP](https://github.com/durgvijay-builder/career-engine/releases):** In Claude, open **Customize → Plugins → Add → Upload plugin** (the names may differ), select the Claude ZIP, and check that the skills appear. In a chat, type `/` or use **+** to look for a skill, or say “Start my Career Engine.” Use the Claude-specific archive produced by `python scripts/package.py --claude-output ./dist/career-engine-claude.zip`, not the ChatGPT ZIP. Claude web upload has not yet been tested. [Claude plugin help](https://support.claude.com/en/articles/13837440-use-plugins-in-claude)
+Use the [starter message](#try-it-in-any-chat). You can also create a private ChatGPT **Project** called Career Engine and add selected career files as sources. Ask what files the chat can actually read; memory and access depend on settings. See [ChatGPT Projects help](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).
 
-**If upload is unavailable or rejected:** Use the [no-install starter](#try-it-in-any-chat). A private Claude **Project** can hold your current profile and other selected records in its knowledge base. A chat answer alone is not guaranteed to become a project knowledge file; update the file when facts change. [Claude Projects help](https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects)
+Career Engine is not yet listed in the public ChatGPT plugin directory. If a listing becomes available, you can use **Plugins → Career Engine → Install → Try now**.
+
+## 3. Set up Claude or Cowork
+
+### Option A: add the marketplace
+
+1. Open **Customize → Plugins → Add marketplace**.
+2. Enter `https://github.com/durgvijay-builder/career-engine`.
+3. Install Career Engine from that marketplace.
+
+This route uses `.claude-plugin/marketplace.json`. It has not been tested live.
+
+### Option B: upload the Claude ZIP
+
+1. Download `career-engine-claude-v0.2.0.zip` from the [release page](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0).
+2. Open **Customize → Plugins → Add → Upload plugin**. Menu names may differ.
+3. Choose the Claude ZIP and check that the skills appear. In a chat, use `/` or **+** to find a skill, or say `Start my Career Engine.`
+
+Use the Claude archive, not the ChatGPT archive. Developers can build it with `python scripts/package.py --claude-output ./dist/career-engine-claude.zip`. Claude web upload has not been tested live. See [Claude plugin help](https://support.claude.com/en/articles/13837440-use-plugins-in-claude).
+
+### If upload is missing or fails
+
+Use the [starter message](#try-it-in-any-chat). A private Claude **Project** can hold your profile and selected records. A chat reply may not be saved as a project file, so update those files yourself when facts change. See [Claude Projects help](https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects).
 
 ## Try it in any chat
 
-Paste this as your first message in ChatGPT, Claude, Gemini, Grok, or another chatbot. Add a resume, a job description, or a project description if you have one.
+Copy this into ChatGPT, Claude, Gemini, Grok, or another chatbot. Add a resume, job description, or project if you have one.
 
 ```text
 Start my Career Engine. Help me build a reusable, truthful career profile and use it for jobs, applications, portfolio work, professional writing, outreach, and interview practice.
@@ -55,9 +81,9 @@ Keep a clear distinction between confirmed facts, unverified claims, and drafts.
 For LinkedIn or X writing, use a specific opening hook and my actual voice, or a plain provisional voice if you have no examples. Avoid stock AI phrases. Do not add em dashes or emojis unless I ask for them. Keep LinkedIn posts under 3,000 characters and each ordinary X post or thread segment under 280 characters, including numbering, links, hashtags and line breaks. If you cannot count reliably, draft well below those limits and tell me to check the platform composer. Follow any shorter word limit I give you.
 ```
 
-This manual prompt is a preview of the approach. It does not load all ten skills, the checklist, or the local record engine. If you later install the plugin, share your latest records with it rather than expecting automatic synchronization.
+This prompt is a manual preview. It does not load the ten skills, checklist, or local record tool. If you install the plugin later, give it your latest saved records. Nothing syncs automatically.
 
-## What to ask next
+## 4. Ask for the help you need
 
 | Goal | Example message |
 | --- | --- |
@@ -75,10 +101,14 @@ This manual prompt is a preview of the approach. It does not load all ten skills
 | Debrief a real interview | “Debrief this interview: questions asked, what went well, weak spots, and follow-up actions.” |
 | Export or import records | “Give me a copyable export of my records” or “Restore the records from this Career Engine ZIP.” |
 
-For live job checks, your chatbot needs browsing access; otherwise it should give you search queries and say it did not verify openings. Missing pay or deadlines stay “not stated.” Website building, document export, sending, and publishing require the appropriate host tools and your separate request.
+Live job checks need browsing. Without it, ask for search queries; the chat should say it did not verify openings. Missing pay or deadlines should stay “not stated.” Building websites, exporting documents, sending messages, and publishing all need the right host tools and a separate request from you.
 
-LinkedIn's [post guidance](https://www.linkedin.com/help/linkedin/answer/a528176) gives a 3,000-character limit. X's [posting guidance](https://help.x.com/en/using-x/how-to-post) gives a standard 280-character limit; X may weight links and Unicode differently from a simple character count. A browser draft should be checked in the platform composer before posting. The installed `social-writing` skill includes an offline length checker for hosts with Python.
+For social posts, check the final draft in the platform composer. [LinkedIn’s guidance](https://www.linkedin.com/help/linkedin/answer/a528176) lists 3,000 characters. [X’s guidance](https://help.x.com/en/using-x/how-to-post) lists 280 for standard posts. X counts some links and characters differently. The installed `social-writing` skill includes an offline checker for hosts with Python.
 
-## Keep your records between chats
+## 5. Save your records for next time
 
-A Project is a useful place for related conversations, but the portable record is a file you control. Ask the assistant for a copyable Markdown profile, evidence notes, and progress update, save them privately, and provide the latest version when you switch hosts or start a chat that cannot see them. Never upload a private record to the public Career Engine GitHub repository. The local plugin can maintain `state.json` and generated views when it has filesystem and Python access; a browser-only chat may return text for you to save instead. To restore a previous Career Engine ZIP on a host with Python, use the `import` command in the [CLI guide](../skills/career-record/references/cli.md).
+1. Ask for a copyable Markdown profile, evidence notes, and progress update.
+2. Save them in a private folder or Project. Never put private records in the public Career Engine repo.
+3. Share the latest version when you change hosts or start a chat that cannot see your files.
+
+A Project keeps related chats together, but your saved file is the record you control. With Python and file access, the local plugin can update `state.json` and its readable views. A browser chat may only give you text to save yourself. To restore a Career Engine ZIP with Python, follow the [CLI guide](../skills/career-record/references/cli.md).

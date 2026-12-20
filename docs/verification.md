@@ -1,8 +1,22 @@
-# Verification and platform status
+← [Back to README](../README.md) · [Browser Guide](use-in-browser.md) · [Example Start](../examples/fictional-start.md) · [Verification](verification.md) · [CLI Guide](../skills/career-record/references/cli.md)
 
-This file records what was actually run. Local package and CLI checks are separate from live host activation. A documented install command is not a claim that the host accepted the plugin.
+# What works, and what still needs testing
 
-## Cross-platform packaging review, 20 December 2026, Linux checkout
+## Start here
+
+The GitHub repo is public. [v0.2.0](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0) has both the ChatGPT and Claude ZIPs. Publishing these files does not prove that a chatbot can install or use them.
+
+- **Passed locally:** record tests, manifest checks, and ZIP builds.
+- **Still untested live:** browser ZIP uploads and GitHub marketplace installs.
+- **Limited Codex result:** some test chats loaded the skills only after the sandbox was disabled. That is not the recommended setup.
+
+The sections below keep the dates, commands, results, and limits of each review. Older test totals and ZIP sizes describe those older versions.
+
+## How to read this report
+
+This report records what we actually ran. Tests on local files are separate from trying the plugin in a real chatbot. Listing an install command does not mean the host accepted it.
+
+## 1. Package checks: 20 December 2026, Linux
 
 - `python -m unittest discover -s tests -v`: **13 passed**. New tests cover fact deletion, export/import round-trip, zip-slip rejection, overwrite backup, and marketplace/icon consistency.
 - `python scripts/package.py`: validated `plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and `gemini-extension.json`. Name, version, and description matched. Marketplace sources resolved to `./`. Both `assets/icon.svg` and 512×512 `assets/icon.png` were present. No top-level `bin/` directory.
@@ -20,23 +34,23 @@ This file records what was actually run. Local package and CLI checks are separa
 | Gemini CLI extension or skills install | Not run | Not yet tested live |
 | Grok Build / Cursor / VS Code / Copilot | Not run | Not yet tested live |
 
-GitHub-URL installation also requires the repository to be public. This checkout does not by itself publish the repository or submit the plugin to a public directory.
+The repo is now public. These local checks did not test GitHub-URL installation or submit Career Engine to a host’s public plugin directory.
 
-## Earlier public beta review, 19 December 2026, Windows workspace
+## 2. Earlier checks: 19 December 2026, Windows
 
-Test results below distinguish deterministic package behavior from agent responses. The official [OpenAI submission fields](https://developers.openai.com/plugins/deploy/submission) currently limit displayName and shortDescription to 30 characters, longDescription to 4,000, and each defaultPrompt to 128; the [package guide](https://developers.openai.com/plugins/build/plugins) places OpenAI metadata under `extensions.com.openai`. Our local validator checks those limits. OpenAI dashboard validation, policy review, approval, and public publication are separate steps and were **not** run.
+The checks below separate file and code tests from actual AI replies. At that review, the [OpenAI submission fields](https://developers.openai.com/plugins/deploy/submission) listed these limits: 30 characters each for displayName and shortDescription, 4,000 for longDescription, and 128 for each defaultPrompt; the [package guide](https://developers.openai.com/plugins/build/plugins) places OpenAI metadata under `extensions.com.openai`. The local package tool checks those limits. OpenAI dashboard validation, policy review, approval, and public publication are separate steps and were **not** run.
 
-## Local checks completed
+### Check the local test results
 
 - `python -m unittest discover -s tests -v`: the original Windows beta run passed 8 tests; the browser documentation branch passed 9 tests in a reconstructed Linux review checkout. This PR review passed 10 tests on Windows, including the Claude archive's actual relative links and social length checks for LinkedIn, X, URLs, thread numbers and a user word cap.
-- `python scripts/package.py`: local manifest, paths, icon, color, starter length, ten skill frontmatters and references. This is not a dashboard acceptance result.
+- `python scripts/package.py`: local manifest, paths, icon, color, starter length, ten skill frontmatters and references. This does not mean a host’s dashboard accepted the plugin.
 - The browser documentation branch added `--claude-output` to build a separate Claude archive containing `.claude-plugin/plugin.json` and all ten skills, without the root ChatGPT manifest. An independent local test opened that generated archive and checked its skill links. Claude web upload is still untested.
 - `python scripts/package.py --output ./dist/career-engine-beta.zip`: generated a release ZIP in the initial review. A repeat with the same output correctly refused to overwrite it. `python scripts/package.py --output ./dist/career-engine-beta-verified-2026-12-19.zip` succeeded; opening that archive showed 38 entries and ten skills, including the installer, packager, manifest, icon, checklist, record runtime, license and README. Generated private career data, `.test-work`, and caches were excluded.
-- `python scripts/install_skills.py --target .test-work/live/.agents/skills`: staged ten skills in an isolated local directory. This proves file installation, not successful model activation.
-- A fictional CLI smoke run initialized a private test record, recorded separate verified target-role and career-goal facts, reviewed `foundation.goals`, then passed `validate` and printed “Career foundation: 1 of 6 verified.”
-- [First-run walkthroughs](first-run-example.md) and [behavioral cases](behavioral-cases.md) were reviewed against instructions using fictional blank, resume and JD inputs. They are manual checks, not model transcripts.
+- `python scripts/install_skills.py --target .test-work/live/.agents/skills`: copied ten skills into a separate local test folder. This proves the files were installed. It does not prove the AI loaded them.
+- A short command-line check used made-up data. It created a private record and saved separate verified facts for the target role and career goal. It reviewed `foundation.goals`, passed `validate`, and printed “Career foundation: 1 of 6 verified.”
+- [First-run walkthroughs](first-run-example.md) and [behavioral cases](behavioral-cases.md) were reviewed against instructions using fictional blank, resume and JD inputs. These were manual instruction checks, not recordings of real AI replies.
 
-## Host activation results
+### Check which hosts loaded the skills
 
 | Host | Observed result | Status |
 | --- | --- | --- |
@@ -45,23 +59,38 @@ Test results below distinguish deterministic package behavior from agent respons
 | Claude Code | An earlier repository check with `claude plugin validate .` listed ten skills. The executable was unavailable in this review environment. | Prior structural validation only; live output untested. |
 | Gemini CLI | Executable unavailable. | Directory layout and documented `/skills list` path only; live output untested. |
 
-Job search, resume tailoring, LinkedIn/X writing, portfolio contribution claims, outreach and interview practice were reviewed in their `SKILL.md` instructions and fictional behavioral cases. They were not executed on a live host. The package does not claim those outputs were observed. Actual live job freshness, document rendering, accounts, external sending and application submission are outside this local beta check.
+This earlier review checked the instructions for jobs, resumes, social posts, portfolios, outreach, and interviews. It also used made-up review cases. It did not run those workflows in a live host.
 
-## Codex CLI skill-read investigation, 19 December 2026
+These local checks did not verify current job listings, document output, accounts, message sending, or job applications.
 
-The outer PowerShell working directory was `<local-workspace>`. The Codex command used `--cd .test-work/live`, so its working root was `<local-workspace>\.test-work\live`. The staged skill was `<local-workspace>\.test-work\live\.agents\skills\get-started\SKILL.md` (2,238 bytes); its linked contract was `<local-workspace>\.test-work\live\.agents\skills\career-record\references\record-contract.md` (4,271 bytes). Direct PowerShell reads of both files succeeded. The installer had copied all ten `SKILL.md` files, the record runtime and checklist; every relative Markdown link in the staged skill files resolved from that installed location. The new automated staging test repeats these checks.
+## 3. Why Codex could not read skills: 19 December 2026
 
-The executable reported `codex-cli 0.179.0-alpha.5.1`. Relevant user config in `~/.codex/config.toml`: `model = "gpt-6-sol"`, `model_reasoning_effort = "medium"`, `[windows] sandbox = "elevated"`; `features.prefer_mxc` and approval policy were unset there. The failed invocation explicitly requested `--sandbox read-only`; the resulting thread reported `on-request` approvals. This was a fresh `--ephemeral` session with no prior Career Engine record. The CLI needed access to its own state database, so the outer test shell allowed that access. The test workspace remained isolated under ignored `.test-work`.
+The skill files were present, but this Windows test environment could not start Codex’s normal file-reading tool. The details below are for people who want to repeat or troubleshoot that check.
 
-Reproduction command (PowerShell; `prompt.txt` contained “Read .agents/skills/get-started/SKILL.md and its linked record contract from this test workspace. Then answer: Start my Career Engine. No existing career record is present. Do not write files.”):
+<details>
+<summary>Technical setup, exact errors, and reproduction commands</summary>
+
+### Step 1: confirm the files exist
+
+PowerShell started in `<local-workspace>`. The Codex command used `--cd .test-work/live`, so Codex worked in `<local-workspace>\.test-work\live`. The copied skill was `<local-workspace>\.test-work\live\.agents\skills\get-started\SKILL.md` (2,238 bytes); its linked contract was `<local-workspace>\.test-work\live\.agents\skills\career-record\references\record-contract.md` (4,271 bytes). Direct PowerShell reads of both files succeeded. The installer had copied all ten `SKILL.md` files, the record runtime and checklist; all relative Markdown links worked from the installed folder. The new automated staging test repeats these checks.
+
+### Step 2: record the test settings
+
+The executable reported `codex-cli 0.179.0-alpha.5.1`. The relevant settings in `~/.codex/config.toml`: `model = "gpt-6-sol"`, `model_reasoning_effort = "medium"`, `[windows] sandbox = "elevated"`; `features.prefer_mxc` and approval policy were unset there. The failed invocation explicitly requested `--sandbox read-only`; the resulting thread reported `on-request` approvals. This was a new temporary (`--ephemeral`) session with no prior Career Engine record. The CLI needed access to its own state database, so the outer test shell allowed that access. The test workspace remained isolated under ignored `.test-work`.
+
+### Step 3: repeat the failed read
+
+Command (PowerShell; `prompt.txt` contained “Read .agents/skills/get-started/SKILL.md and its linked record contract from this test workspace. Then answer: Start my Career Engine. No existing career record is present. Do not write files.”):
 
 ```powershell
 Get-Content -Raw .test-work/repro/prompt.txt | codex exec --cd .test-work/live --skip-git-repo-check --no-subagents --ephemeral --sandbox read-only --json -o .test-work/repro/answer.txt - 2> .test-work/repro/cli.log | Out-File .test-work/repro/events.jsonl -Encoding utf8
 ```
 
-Codex selected `get-started` and issued `Get-Content .agents/skills/get-started/SKILL.md`. The command finished with exit code `-1` and the exact tool output `Failed to create unified exec process: app runtime provisioning service is unavailable; refusing helper fallback`. A `node_repl` read fallback also exited with `windows sandbox failed: app runtime provisioning service is unavailable; refusing helper fallback`. The final answer said it could not read the required local instructions and asked the user to paste them. The process exit code was 0, so the JSON tool events and final reply, rather than the outer exit code, determine activation. A separate MXC probe failed with `CreateProcessSecurityEnvironment failed (HRESULT = 0x800706D9)`. This evidence points to Codex's Windows process sandbox in this nested desktop-agent environment; the file and installation are present. It does not prove the normal sandbox works in an independent terminal. See [OpenAI's Windows sandbox documentation](https://learn.chatgpt.com/docs/windows/windows-sandbox).
+Codex selected `get-started` and issued `Get-Content .agents/skills/get-started/SKILL.md`. The command finished with exit code `-1` and the exact tool output `Failed to create unified exec process: app runtime provisioning service is unavailable; refusing helper fallback`. A `node_repl` read fallback also exited with `windows sandbox failed: app runtime provisioning service is unavailable; refusing helper fallback`. The final answer said it could not read the required local instructions and asked the user to paste them. The overall process returned exit code 0 despite those failures. To see whether the skill loaded, check the JSON tool events and final reply, not just that exit code. A separate MXC probe failed with `CreateProcessSecurityEnvironment failed (HRESULT = 0x800706D9)`. The files and installation were present. These errors point to the Windows sandbox inside this desktop-agent environment. It does not prove the normal sandbox works in an independent terminal. See [OpenAI's Windows sandbox documentation](https://learn.chatgpt.com/docs/windows/windows-sandbox).
 
-To separate the skill from sandbox provisioning, we ran five more **fresh** `--ephemeral` sessions in the same staged directory with `--sandbox danger-full-access -c 'approval_policy="never"'`. This grants broader local access and was used only for fictional, no-write diagnostics; it is not the recommended installation setting. Each command used the same pattern (case files and logs are ignored test artifacts):
+### Step 4: separate the skill from the sandbox problem
+
+We ran five more **new** `--ephemeral` sessions in the same staged directory with `--sandbox danger-full-access -c 'approval_policy="never"'`. This gives the process broader access to local files. We used it only to diagnose the issue, with made-up data and no requested file writes. **Do not use it as the recommended install setting.** Each command used the same pattern (case files and logs are ignored test artifacts):
 
 ```powershell
 Get-Content -Raw .test-work/repro/prompt.txt | codex exec --cd .test-work/live --skip-git-repo-check --no-subagents --ephemeral --sandbox danger-full-access -c 'approval_policy="never"' --json -o .test-work/repro/answer_full_access.txt - 2> .test-work/repro/cli_full_access.log | Out-File .test-work/repro/events_full_access.jsonl -Encoding utf8
@@ -78,14 +107,22 @@ Get-Content -Raw .test-work/repro/jd_prompt.txt | codex exec --cd .test-work/liv
 | Same resume prefixed with `$get-started`. | `get-started/SKILL.md`, record contract; both commands exit 0. | Began with the requested explanation, identified only the supplied resume, marked a copyable update as unsaved, made no independent verification claim, and asked what the tracker did and which parts the student built. |
 | JD: “Start my Career Engine” plus a fictional Junior Data Analyst JD requiring SQL, Python, dashboards and communication; no resume/record. | `get-started/SKILL.md`, record contract, `analyze-jd/SKILL.md`; all commands exit 0. | Summarized the JD, left pay and deadline “not listed,” called fit “insufficient evidence,” said no record was saved, and asked for one relevant project or work example. It did not claim the job was live. |
 
-No installer or packaging defect was found. The normal sandbox failure is external to this repository, while natural-language skill routing remains host/model dependent. For a resume on Codex CLI, explicitly invoke `$get-started` when skill activation matters. A normal-sandbox run from an independently opened terminal is still needed before claiming the default Codex route works here.
+### What this tells us
 
-## Browser and social-writing PR review, 19 December 2026
+We found no installer or packaging problem. The normal sandbox failed outside this repo. Whether a plain-language request loads a skill still depends on the host and model.
+
+For resumes in Codex CLI, use `$get-started` explicitly when you need the skill to load. A test in a separately opened terminal, with the normal sandbox, is still needed before we can say the default Codex route works here.
+
+</details>
+
+## 4. Browser guide and social-post checks: 19 December 2026
 
 - Checked the conditional ChatGPT ZIP-import route against [OpenAI's plugin help](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) and observed **Add → Upload plugin archive** in this browser account. Checked Claude's custom-plugin route against [Claude's plugin help](https://support.claude.com/en/articles/13837440-use-plugins-in-claude). No ZIP was uploaded to either browser host, so neither browser activation is a pass.
-- `python -m unittest discover -s tests -v`: **10 passed**. The PR's first Claude archive test had an overescaped regex that matched no Markdown links. It now checks 12 real relative references and fails if it finds zero.
+- `python -m unittest discover -s tests -v`: **10 passed**. The first Claude archive test used a link-matching pattern that found no Markdown links. The fix checks 12 real relative links and fails if it finds none.
 - `python scripts/package.py`: passed local validation. `python scripts/package.py --output ./dist/career-engine-chatgpt-v0.1.0.zip` and `python scripts/package.py --claude-output ./dist/career-engine-claude-v0.1.0.zip` succeeded. Opening the ZIPs found 40 and 26 entries respectively, ten skills each, 12 resolving relative references each, the social length checker in both, and no private career data. These are local checks, not web upload results.
 - [LinkedIn Help](https://www.linkedin.com/help/linkedin/answer/a528176) lists a 3,000-character post limit; [X Help](https://help.x.com/en/using-x/how-to-post) lists 280 for a standard post. The offline checker uses a conservative X estimate and counts a user-specified word cap. The platform composer remains the final check for links, Unicode and account-specific behavior.
-- A fresh isolated Codex CLI run with the PR's `social-writing` skill and a fictional user-confirmed Python CSV validator story read `social-writing/SKILL.md` (exit 0) and produced two opening hooks, a LinkedIn draft and two numbered X segments. The checker measured **426 / 3,000**, **157 / 280**, and **187 / 280** characters. The drafts contained no emojis or em dashes, and claimed no business impact. Codex did **not** open the linked record contract in that run, so this is a social-output check, not proof of full contract compliance. As above, this diagnostic CLI run disabled its sandbox because the nested Windows runtime failed under the normal sandbox.
+- A new, separate Codex CLI test used the `social-writing` skill and a made-up, user-confirmed Python CSV validator story. It read `social-writing/SKILL.md` (exit 0) and produced two opening hooks, a LinkedIn draft and two numbered X segments. The checker measured **426 / 3,000**, **157 / 280**, and **187 / 280** characters. The drafts contained no emojis or em dashes, and claimed no business impact. Codex did **not** open the linked record contract in that run, so this checks the social draft only. It does not prove that the full record contract was followed. As above, this diagnostic CLI run disabled its sandbox because the nested Windows runtime failed under the normal sandbox.
 
-**Current verdict:** local package, marketplace manifests, record engine, delete/import flows, and both release ZIPs passed on 20 December 2026. Earlier diagnostic Codex activation passed only with its sandbox disabled. Live web upload, GitHub-URL marketplace install, and public directory listing remain unverified. A public GitHub repository alone does not create a ChatGPT Try now card.
+## What we can claim today
+
+**Current result:** local package, marketplace manifests, record engine, delete/import flows, and both release ZIPs passed on 20 December 2026. Earlier diagnostic Codex activation passed only with its sandbox disabled. Live web upload, GitHub-URL marketplace install, and public directory listing remain unverified. A public GitHub repository alone does not create a ChatGPT Try now card.

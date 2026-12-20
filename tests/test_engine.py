@@ -190,11 +190,14 @@ class RecordFlow(unittest.TestCase):
                 names = set(z.namelist())
                 self.assertTrue(package.CLAUDE_REQUIRED_FILES <= names)
                 self.assertNotIn("plugin.json", names)
+                for asset in ("banner.svg", "workflow.svg", "progress-preview.svg"):
+                    self.assertIn("assets/" + asset, names)
                 self.assertEqual(len([n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]), 10)
                 checked_references = 0
-                for skill in [n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]:
+                for skill in [n for n in names if n.endswith(".md")]:
                     for target in re.findall(r"\]\(([^)]+)\)", z.read(skill).decode("utf-8")):
-                        if "://" not in target:
+                        if "://" not in target and not target.startswith("#"):
+                            target = target.split("#", 1)[0]
                             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(skill), target))
                             self.assertIn(resolved, names, (skill, target))
                             checked_references += 1
