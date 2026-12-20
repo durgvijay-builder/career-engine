@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "career-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Maintain verified career records and prepare evidence-based applications, writing, and interviews.",
   "author": {"name": "Career Engine contributors"},
   "homepage": "https://github.com/durgvijay-builder/career-engine",
