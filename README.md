@@ -1,7 +1,5 @@
 <div align="center">
 
-<h1>Career Engine</h1>
-
 <img src="assets/banner.svg" width="1280" alt="Career Engine: your free AI career coach for resumes, internships, LinkedIn and X posts, and mock interviews, without making things up." />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-175C51)](LICENSE)
