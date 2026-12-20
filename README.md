@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" width="1280" alt="Career Engine: your free AI career coach for resumes, internships, LinkedIn and X posts, and mock interviews, without making things up." />
+<img src="assets/banner.png" width="1280" alt="Career Engine: your free AI career coach for resumes, internships, LinkedIn and X posts, and mock interviews, without making things up." />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-175C51)](LICENSE)
 [![Latest release: v0.2.0](https://img.shields.io/badge/Latest_release-v0.2.0-F59E0B)](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0)
@@ -21,7 +21,7 @@ Career Engine is free and open source. Its ten portable skills help your AI use 
 
 ## How It Works
 
-![Four steps: connect to your AI, share your background once, ask for help, and track verified progress.](assets/workflow.svg)
+![Four steps: connect to your AI, share your background once, ask for help, and track verified progress.](assets/workflow.png)
 
 Share what you have, confirm the facts, and ask for the help you need today. Keep your latest record in a private folder or Project and provide it when you change chats or tools; there is no automatic sync between products.
 
@@ -94,7 +94,7 @@ Social drafts use a specific opening hook and your voice where available. Linked
 
 ## How Progress Works
 
-![Fictional progress preview: career foundation 4 of 6 verified, jobs 2 of 4 verified, and resume and applications 3 of 4 verified. Drafts stay drafts until you confirm.](assets/progress-preview.svg)
+![Fictional progress preview: career foundation 4 of 6 verified, jobs 2 of 4 verified, and resume and applications 3 of 4 verified. Drafts stay drafts until you confirm.](assets/progress-preview.png)
 
 **X of Y verified** means X checklist items have been reviewed and have the required evidence. Imported claims start as drafts. Generated answers cannot verify themselves. A new record may show `Career foundation: 0 of 6 verified`; the image above is an example, not your progress.
 

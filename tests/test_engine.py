@@ -190,7 +190,7 @@ class RecordFlow(unittest.TestCase):
                 names = set(z.namelist())
                 self.assertTrue(package.CLAUDE_REQUIRED_FILES <= names)
                 self.assertNotIn("plugin.json", names)
-                for asset in ("banner.svg", "workflow.svg", "progress-preview.svg"):
+                for asset in ("banner.png", "workflow.png", "progress-preview.png"):
                     self.assertIn("assets/" + asset, names)
                 self.assertEqual(len([n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]), 10)
                 checked_references = 0
