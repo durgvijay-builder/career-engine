@@ -16,6 +16,14 @@ python skills/career-record/scripts/engine.py --data ./career-data export --outp
 
 Correct a fact using the same `fact` command and ID. The value and provenance become a new revision; prior values remain in history and every dependent item becomes needs_update. A subsequent review must satisfy its rule again. Reuse verified facts only at the latest revision. Inspect Markdown draft ledgers separately; the helper does not rewrite prose or parse resumes.
 
+Delete or tombstone a fact when the user asks to remove it:
+
+```sh
+python skills/career-record/scripts/engine.py --data ./career-data delete-fact graduation --source "User requested deletion, current conversation" --reason "Date no longer applies"
+```
+
+The fact ID stays in `state.json` with `"deleted": true`, the previous value remains in history, and every dependent checklist item becomes `needs_update`. Deleted facts cannot certify a verified item. Re-adding the same ID with `fact` restores a new revision.
+
 Use `item <id> draft ...` for generated work. To skip, keep its current non-verified state and add a note such as “Skipped by user; revisit when relevant.” Denominators do not change.
 
 For job records, write a JSON file in the private directory, then:
@@ -28,6 +36,16 @@ Required keys: company, title, url, checked_on (YYYY-MM-DD), status (open/closed
 
 The canonical state is state.json. progress.md and evidence.md include its revision and are regenerated after changes. A crash between JSON commit and view refresh is repaired by `render` or `status`; `validate` detects mismatches. On first access, version 1 records migrate to version 2: facts and history are preserved, but prior verified checklist items become `needs_update` because the old checks were too weak. Back up the directory before manual JSON editing. One process at a time holds .engine.lock. If a crashed process leaves the lock, confirm that it has stopped before removing that one lock file. Do not run multiple editing agents against the same records. Unknown schema versions are rejected.
 
-Export includes canonical state, history, declared Markdown records and supported documents under drafts/. It excludes miscellaneous hidden files. Choose a new ZIP outside the records directory. Review the archive before sharing; it is not encrypted. Restore by extracting into a new private directory, inspect contents, then run validate/render. Do not extract an untrusted archive over existing records.
+Export includes canonical state, history, declared Markdown records and supported documents under drafts/. It excludes miscellaneous hidden files. Choose a new ZIP outside the records directory. Review the archive before sharing; it is not encrypted.
+
+Restore a Career Engine export with `import`. The helper accepts only declared record files, rejects zip-slip paths and unexpected members, and refuses to overwrite existing records unless `--overwrite` is set. Overwrite writes a sibling backup directory first.
+
+```sh
+python skills/career-record/scripts/engine.py --data ./career-data import --input ./exports/career-records.zip
+python skills/career-record/scripts/engine.py --data ./career-data import --input ./exports/career-records.zip --overwrite
+python skills/career-record/scripts/engine.py --data ./career-data validate
+```
+
+Do not extract an untrusted archive by hand over existing records. After import, inspect `progress.md` and `evidence.md`, then run `validate`.
 
 Without Python, follow record-contract.md and the checklist rules manually. Without filesystem access, return the changed JSON/Markdown records in copyable blocks with the previous and new revision; explain that the user must save or replace their accessible source.

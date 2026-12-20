@@ -60,6 +60,8 @@ def validate(state):
         valid_id(fact["kind"])
         if fact["status"] not in STATES or fact["basis"] not in BASES:
             raise ValueError("Invalid fact status or basis")
+        if fact.get("deleted") and fact["status"] == "verified":
+            raise ValueError("Deleted facts cannot be verified")
         if fact["status"] == "verified" and fact["basis"] == "inference":
             raise ValueError("Inference cannot be verified")
     specs = specifications()
@@ -69,7 +71,7 @@ def validate(state):
         for fid in item["dependencies"]:
             if fid not in state["facts"]:
                 raise ValueError(f"Unknown dependency {fid}")
-            if item["state"] == "verified" and state["facts"][fid]["status"] != "verified":
+            if item["state"] == "verified" and (state["facts"][fid]["status"] != "verified" or state["facts"][fid].get("deleted")):
                 raise ValueError("Verified item depends on unverified fact")
         if item["state"] == "verified":
             if not item["note"].strip() or not item["reviewed_at"]:
@@ -121,10 +123,33 @@ def set_fact(state, fid, value, source, basis="inference", verified=False, kind=
     before = state["facts"].get(fid)
     after = {"value": value, "source": source, "basis": basis, "kind": kind,
              "status": "verified" if verified else "draft", "checked_at": now(),
-             "revision": (before["revision"] + 1) if before else 1}
+             "revision": (before["revision"] + 1) if before else 1, "deleted": False}
     state["facts"][fid] = after
     record(state, "fact", fid, before, after.copy())
     # Any edit can change evidence or certainty, even if the display value is identical.
+    for iid, item in state["items"].items():
+        if fid in item["dependencies"]:
+            old = item.copy()
+            item.update(state="needs_update", reviewed_at=None)
+            record(state, "invalidate", iid, old, item.copy())
+
+
+def delete_fact(state, fid, source, reason=""):
+    valid_id(fid)
+    nonempty(source, "source")
+    if fid not in state["facts"]:
+        raise ValueError("Unknown fact")
+    before = state["facts"][fid]
+    if before.get("deleted"):
+        raise ValueError("Fact is already deleted")
+    after = before.copy()
+    after.update(status="needs_update", source=source, checked_at=now(),
+                 revision=before["revision"] + 1, deleted=True)
+    if reason:
+        nonempty(reason, "reason")
+        after["delete_reason"] = reason
+    state["facts"][fid] = after
+    record(state, "delete_fact", fid, before, after.copy())
     for iid, item in state["items"].items():
         if fid in item["dependencies"]:
             old = item.copy()
@@ -141,7 +166,7 @@ def set_item(state, iid, status, dependencies, note):
         raise ValueError("Unknown fact dependency")
     if status == "verified":
         nonempty(note, "Review note describing the rule check")
-        if not dependencies or any(state["facts"][x]["status"] != "verified" for x in dependencies):
+        if not dependencies or any(state["facts"][x]["status"] != "verified" or state["facts"][x].get("deleted") for x in dependencies):
             raise ValueError("Verified items require verified fact dependencies")
         missing = set(specifications()[iid]["required_kinds"]) - {state["facts"][x]["kind"] for x in dependencies}
         if missing:
@@ -243,7 +268,8 @@ def evidence_md(state):
     lines = ["# Evidence bank", "", f"Generated from state.json revision {state['revision']}. Do not edit this view.", "",
              "| ID | Value | Kind | Status / basis | Source | Revision |", "| --- | --- | --- | --- | --- | --- |"]
     for fid, f in state["facts"].items():
-        lines.append(f"| {fid} | {safe_text(f['value'])} | {f['kind']} | {f['status']} / {f['basis']} | {safe_text(f['source'])} | {f['revision']} |")
+        status = "deleted" if f.get("deleted") else f["status"]
+        lines.append(f"| {fid} | {safe_text(f['value'])} | {f['kind']} | {status} / {f['basis']} | {safe_text(f['source'])} | {f['revision']} |")
     return "\n".join(lines) + "\n"
 
 
@@ -299,6 +325,23 @@ def init(directory):
     return state
 
 
+RECORD_SUFFIXES = {".md", ".json", ".pdf", ".docx", ".txt"}
+
+
+def template_names():
+    return {p.name for p in (ROOT / "templates").glob("*.md")}
+
+
+def allowed_record_member(name):
+    path = Path(name)
+    posix = path.as_posix()
+    if path.is_absolute() or ".." in path.parts or posix.startswith("/") or "\\" in name:
+        return False
+    if posix in {"state.json", "progress.md", "evidence.md"} or posix in template_names():
+        return True
+    return posix.startswith("drafts/") and path.suffix.lower() in RECORD_SUFFIXES and not posix.endswith("/")
+
+
 def export_records(directory, output):
     if output.exists():
         raise ValueError("Export destination already exists")
@@ -318,6 +361,80 @@ def export_records(directory, output):
         for p in candidates:
             if p.exists():
                 z.write(p, p.relative_to(directory).as_posix())
+
+
+def import_records(directory, archive, overwrite=False):
+    archive = Path(archive)
+    if not archive.is_file() or archive.is_symlink():
+        raise ValueError("Import archive must be an existing ZIP file")
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    existing = (directory / "state.json").exists() or any(p.name != ".engine.lock" for p in directory.iterdir())
+    if existing and not overwrite:
+        raise ValueError("Refusing to import over existing records; pass --overwrite after making a backup")
+    backup = None
+    if existing:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        backup = directory.parent / f"{directory.name}.backup-{stamp}"
+        if backup.exists():
+            raise ValueError("Backup destination already exists")
+        shutil.copytree(directory, backup, ignore=shutil.ignore_patterns(".engine.lock"))
+    try:
+        with zipfile.ZipFile(archive) as z:
+            members = z.infolist()
+            if not members:
+                raise ValueError("Import archive is empty")
+            names = []
+            for info in members:
+                name = info.filename.replace("\\", "/")
+                if name.endswith("/"):
+                    folder = name.rstrip("/")
+                    if folder not in {"drafts"} and not folder.startswith("drafts/"):
+                        raise ValueError(f"Import refuses unexpected directory: {info.filename}")
+                    continue
+                if info.flag_bits & 0x1:
+                    raise ValueError("Import refuses encrypted ZIP members")
+                if info.is_dir() or name.startswith("/") or ".." in Path(name).parts:
+                    raise ValueError("Import refuses zip-slip or unsafe paths")
+                dest = (directory / name).resolve()
+                if not dest.is_relative_to(directory.resolve()):
+                    raise ValueError("Import refuses zip-slip or unsafe paths")
+                if not allowed_record_member(name):
+                    raise ValueError(f"Import refuses unexpected archive member: {name}")
+                names.append(name)
+            if "state.json" not in names:
+                raise ValueError("Import archive must contain state.json")
+            if existing:
+                for path in list(directory.iterdir()):
+                    if path.name == ".engine.lock":
+                        continue
+                    if path.is_dir():
+                        shutil.rmtree(path)
+                    else:
+                        path.unlink()
+            for name in names:
+                dest = directory / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(z.read(name))
+        state = load_state(directory)
+        render(directory, state)
+        return state, backup
+    except Exception:
+        for path in list(directory.iterdir()):
+            if path.name == ".engine.lock":
+                continue
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+        if backup and backup.exists():
+            for path in backup.iterdir():
+                target = directory / path.name
+                if path.is_dir():
+                    shutil.copytree(path, target)
+                else:
+                    shutil.copyfile(path, target)
+        raise
 
 
 def main(argv=None):
@@ -342,6 +459,13 @@ def main(argv=None):
     p.add_argument("--input", type=Path, required=True)
     p = commands.add_parser("export")
     p.add_argument("--output", type=Path, required=True)
+    p = commands.add_parser("delete-fact")
+    p.add_argument("id")
+    p.add_argument("--source", required=True)
+    p.add_argument("--reason", default="")
+    p = commands.add_parser("import")
+    p.add_argument("--input", type=Path, required=True)
+    p.add_argument("--overwrite", action="store_true", help="Replace existing records after writing a sibling backup")
     args = parser.parse_args(argv)
     directory = args.data.resolve()
     # Prevent accidental records inside shipped skill content.
@@ -351,10 +475,19 @@ def main(argv=None):
         with locked(directory):
             if args.command == "init":
                 init(directory)
+            elif args.command == "import":
+                state, backup = import_records(directory, args.input, args.overwrite)
+                message = f"Imported private records: {directory}"
+                if backup:
+                    message += f" (backup: {backup})"
+                print(message)
             else:
                 state = load_state(directory)
                 if args.command == "fact":
                     set_fact(state, args.id, args.value, args.source, args.basis, args.verified, args.kind)
+                    save(directory, state)
+                elif args.command == "delete-fact":
+                    delete_fact(state, args.id, args.source, args.reason)
                     save(directory, state)
                 elif args.command == "item":
                     set_item(state, args.id, args.state, args.depends, args.note)
