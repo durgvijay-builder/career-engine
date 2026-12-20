@@ -170,6 +170,11 @@ class RecordFlow(unittest.TestCase):
                 self.assertTrue(package.REQUIRED_ZIP_FILES <= names)
                 self.assertEqual(len([n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]), 10)
                 self.assertIn(".claude-plugin/plugin.json", names)
+                self.assertIn(".claude-plugin/marketplace.json", names)
+                self.assertIn(".agents/plugins/marketplace.json", names)
+                self.assertIn("gemini-extension.json", names)
+                self.assertIn("assets/icon.png", names)
+                self.assertIn("assets/icon.svg", names)
                 for skill in [n for n in names if re.fullmatch(r"skills/[^/]+/SKILL.md", n)]:
                     for target in re.findall(r"\]\(([^)]+)\)", z.read(skill).decode("utf-8")):
                         if "://" not in target:
@@ -194,6 +199,78 @@ class RecordFlow(unittest.TestCase):
                             self.assertIn(resolved, names, (skill, target))
                             checked_references += 1
                 self.assertGreater(checked_references, 0)
+
+    def test_delete_fact_tombstones_and_invalidates_dependents(self):
+        state = engine.fresh()
+        claims = [
+            ("name", "Avery Chen", "identity"),
+            ("education", "BSc Computer Science", "education"),
+            ("graduation", "Expected June 2027", "education_dates"),
+            ("location", "City not disclosed", "location"),
+            ("contact", "Email shared only with applications", "contact_decision"),
+        ]
+        for fid, value, kind in claims:
+            engine.set_fact(state, fid, value, "fictional user confirmation", "user_confirmed", True, kind)
+        engine.set_item(state, "foundation.identity", "verified", [fid for fid, _, _ in claims], "User reviewed identity facts")
+        engine.delete_fact(state, "graduation", "fictional user deletion", "Date no longer applies")
+        self.assertTrue(state["facts"]["graduation"]["deleted"])
+        self.assertEqual(state["facts"]["graduation"]["value"], "Expected June 2027")
+        self.assertEqual(state["items"]["foundation.identity"]["state"], "needs_update")
+        self.assertTrue(any(h["kind"] == "delete_fact" and h["before"]["value"] == "Expected June 2027" for h in state["history"]))
+        with self.assertRaises(ValueError):
+            engine.set_item(state, "foundation.identity", "verified", [fid for fid, _, _ in claims], "Retry after deletion")
+        with self.assertRaises(ValueError):
+            engine.delete_fact(state, "graduation", "fictional user deletion")
+        self.assertIn("deleted", engine.evidence_md(state))
+        engine.set_fact(state, "graduation", "Expected June 2028", "fictional user restoration", "user_confirmed", True, "education_dates")
+        self.assertFalse(state["facts"]["graduation"].get("deleted"))
+
+    def test_import_export_round_trip_and_guards(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            source = base / "records"
+            source.mkdir()
+            engine.init(source)
+            state = engine.load_state(source)
+            engine.set_fact(state, "role", "Junior analyst", "fictional user confirmation", "user_confirmed", True, "target_role")
+            engine.save(source, state)
+            archive = base / "export.zip"
+            engine.export_records(source, archive)
+            restored = base / "restored"
+            imported, backup = engine.import_records(restored, archive)
+            self.assertIsNone(backup)
+            self.assertEqual(imported["facts"]["role"]["value"], "Junior analyst")
+            self.assertTrue((restored / "progress.md").is_file())
+            with self.assertRaisesRegex(ValueError, "overwrite"):
+                engine.import_records(restored, archive)
+            imported, backup = engine.import_records(restored, archive, overwrite=True)
+            self.assertTrue(backup.is_dir())
+            self.assertEqual(imported["facts"]["role"]["value"], "Junior analyst")
+            slip = base / "slip.zip"
+            with zipfile.ZipFile(slip, "w") as z:
+                z.writestr("../outside.txt", "nope")
+                z.writestr("state.json", (source / "state.json").read_text(encoding="utf-8"))
+            with self.assertRaisesRegex(ValueError, "zip-slip|unsafe|unexpected"):
+                engine.import_records(base / "slip-dest", slip)
+            self.assertFalse((base / "outside.txt").exists())
+
+    def test_manifest_consistency_and_icon_files(self):
+        report = package.validate_package()
+        self.assertEqual(report["icon"], "512x512 PNG and 256x256 SVG")
+        plugin = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+        claude = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        gemini = json.loads((ROOT / "gemini-extension.json").read_text(encoding="utf-8"))
+        marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+        codex = json.loads((ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
+        self.assertEqual(plugin["name"], claude["name"])
+        self.assertEqual(plugin["version"], gemini["version"])
+        self.assertEqual(plugin["description"], claude["description"])
+        self.assertEqual(plugin["description"], gemini["description"])
+        self.assertEqual(marketplace["plugins"][0]["source"], "./")
+        self.assertEqual(codex["plugins"][0]["source"]["path"], "./")
+        self.assertTrue((ROOT / "assets/icon.png").is_file())
+        self.assertFalse((ROOT / "bin").exists())
+        self.assertEqual(plugin["extensions"]["com.openai"]["interface"]["logo"], "./assets/icon.png")
 
     def test_overlong_public_subtitle_fails(self):
         with tempfile.TemporaryDirectory() as temp:

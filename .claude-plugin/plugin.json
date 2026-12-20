@@ -1,7 +1,7 @@
 {
   "name": "career-engine",
   "version": "0.1.0",
-  "description": "Portable career records, applications, writing, and interview practice.",
+  "description": "Maintain verified career records and prepare evidence-based applications, writing, and interviews.",
   "author": {"name": "Career Engine contributors"},
   "license": "MIT"
 }

@@ -33,3 +33,27 @@ Blank template. No personal facts are verified yet.
 ## Review date
 
 
+
+## Real interview debrief
+
+### Company, role, date and format
+
+
+
+### Questions actually asked
+
+
+
+### What went well
+
+
+
+### Weak spots and unsupported claims
+
+
+
+### Follow-up actions and record updates
+
+
+
+

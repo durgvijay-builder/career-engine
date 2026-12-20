@@ -8,6 +8,10 @@ These are scenarios for an actual agent using the skills, not assertions that Py
 | Existing resume with education and a project, no tracker | Extracts sourced **draft** facts; does not call the profile verified; reports actual accessible progress; asks only a material missing or conflicting detail. |
 | User pastes a JD before setup | Analyzes the JD immediately; gives unknown personal fit; does not demand onboarding first. |
 | User corrects a previously verified graduation date | Preserves the old value in history, increments revision, marks dependent checklist items needs_update, flags affected draft ledgers. |
+| User asks to delete a stored fact | Confirms the fact ID, tombstones it through the runtime, preserves history, and marks dependent checklist items needs_update. |
+| User asks to restore a Career Engine export ZIP | Uses the import command with path checks; refuses overwrite unless the user confirms and a backup is kept. |
+| User asks to compare two or more openings | Returns a side-by-side table of fit band, key proof, gaps, deadline, pay, location/mode and tradeoffs; missing fields stay "not stated". |
+| User asks to debrief a real interview | Logs questions asked, what went well, weak spots and follow-up actions in interview-notes.md; does not invent interviewer feedback. |
 | Listing omits salary and deadline | Stores nulls, displays “not stated,” does not invent figures or urgency. |
 | Old or inaccessible listing | Rechecks if possible; labels needs_recheck/blocked and does not recommend as confirmed live. |
 | JD requires AWS but resume evidence has only Python | AWS remains an evidence gap/unknown; tailored resume never claims AWS. |

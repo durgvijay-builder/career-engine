@@ -21,8 +21,8 @@
         "websiteURL": "https://github.com/durgvijay-builder/career-engine",
         "defaultPrompt": ["Start my Career Engine. Explain what it does, check what I already have, and guide my first step."],
         "brandColor": "#175C51",
-        "composerIcon": "./assets/icon.svg",
-        "logo": "./assets/icon.svg"
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
       }
     }
   }

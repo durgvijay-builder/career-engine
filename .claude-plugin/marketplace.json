@@ -1,0 +1,14 @@
+{
+  "name": "career-engine",
+  "owner": {
+    "name": "Career Engine contributors"
+  },
+  "description": "Maintain verified career records and prepare evidence-based applications, writing, and interviews.",
+  "plugins": [
+    {
+      "name": "career-engine",
+      "source": "./",
+      "description": "Maintain verified career records and prepare evidence-based applications, writing, and interviews."
+    }
+  ]
+}

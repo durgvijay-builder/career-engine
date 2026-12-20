@@ -1,0 +1,20 @@
+{
+  "name": "career-engine",
+  "interface": {
+    "displayName": "Career Engine"
+  },
+  "plugins": [
+    {
+      "name": "career-engine",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,6 +1,30 @@
 # Verification and platform status
 
-Public beta review, 19 December 2026, Windows workspace. Test results below distinguish deterministic package behavior from agent responses. The official [OpenAI submission fields](https://developers.openai.com/plugins/deploy/submission) currently limit displayName and shortDescription to 30 characters, longDescription to 4,000, and each defaultPrompt to 128; the [package guide](https://developers.openai.com/plugins/build/plugins) places OpenAI metadata under `extensions.com.openai`. Our local validator checks those limits. OpenAI dashboard validation, policy review, approval, and public publication are separate steps and were **not** run.
+This file records what was actually run. Local package and CLI checks are separate from live host activation. A documented install command is not a claim that the host accepted the plugin.
+
+## Cross-platform packaging review, 20 December 2026, Linux checkout
+
+- `python -m unittest discover -s tests -v`: **13 passed**. New tests cover fact deletion, export/import round-trip, zip-slip rejection, overwrite backup, and marketplace/icon consistency.
+- `python scripts/package.py`: validated `plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, and `gemini-extension.json`. Name, version, and description matched. Marketplace sources resolved to `./`. Both `assets/icon.svg` and 512×512 `assets/icon.png` were present. No top-level `bin/` directory.
+- The same command rebuilt `dist/career-engine-chatgpt.zip` (44 entries, ten skills, both icons, all marketplace manifests) and `dist/career-engine-claude.zip` (26 entries, ten skills, Claude plugin manifest). These are local archive checks.
+- CLI smoke test in a temporary private directory: `init`, add/verify facts, review `foundation.goals`, correct a fact, `delete-fact`, `export`, `import`, and `validate`. After deletion, the fact remained in history as a tombstone and `foundation.goals` became `needs_update`. Import restored the exported ZIP and `validate` reported consistent state and views.
+- Live GitHub-URL marketplace install, ChatGPT ZIP upload, Claude web/Cowork upload, Codex marketplace add, Gemini extension install, Cursor/VS Code/Copilot skill install, and Grok Build plugin load were **not** run in this pass.
+
+| Host | This pass | Status |
+| --- | --- | --- |
+| Local unit tests, packaging, CLI | Ran on this Linux checkout | Passed |
+| Claude Code marketplace / `--plugin-dir` | Not run | Not yet tested live |
+| Claude Web / Cowork GitHub marketplace or ZIP | Not run | Not yet tested live |
+| Codex `plugin marketplace add` | Not run | Not yet tested live |
+| ChatGPT web ZIP upload or workspace GitHub import | Not run | Not yet tested live |
+| Gemini CLI extension or skills install | Not run | Not yet tested live |
+| Grok Build / Cursor / VS Code / Copilot | Not run | Not yet tested live |
+
+GitHub-URL installation also requires the repository to be public. This checkout does not by itself publish the repository or submit the plugin to a public directory.
+
+## Earlier public beta review, 19 December 2026, Windows workspace
+
+Test results below distinguish deterministic package behavior from agent responses. The official [OpenAI submission fields](https://developers.openai.com/plugins/deploy/submission) currently limit displayName and shortDescription to 30 characters, longDescription to 4,000, and each defaultPrompt to 128; the [package guide](https://developers.openai.com/plugins/build/plugins) places OpenAI metadata under `extensions.com.openai`. Our local validator checks those limits. OpenAI dashboard validation, policy review, approval, and public publication are separate steps and were **not** run.
 
 ## Local checks completed
 
@@ -25,7 +49,7 @@ Job search, resume tailoring, LinkedIn/X writing, portfolio contribution claims,
 
 ## Codex CLI skill-read investigation, 19 December 2026
 
-The outer PowerShell working directory was `D:\Programming\Github Live Project\Build Career Engine Profile`. The Codex command used `--cd .test-work/live`, so its working root was `D:\Programming\Github Live Project\Build Career Engine Profile\.test-work\live`. The staged skill was `D:\Programming\Github Live Project\Build Career Engine Profile\.test-work\live\.agents\skills\get-started\SKILL.md` (2,238 bytes); its linked contract was `D:\Programming\Github Live Project\Build Career Engine Profile\.test-work\live\.agents\skills\career-record\references\record-contract.md` (4,271 bytes). Direct PowerShell reads of both files succeeded. The installer had copied all ten `SKILL.md` files, the record runtime and checklist; every relative Markdown link in the staged skill files resolved from that installed location. The new automated staging test repeats these checks.
+The outer PowerShell working directory was `<local-workspace>`. The Codex command used `--cd .test-work/live`, so its working root was `<local-workspace>\.test-work\live`. The staged skill was `<local-workspace>\.test-work\live\.agents\skills\get-started\SKILL.md` (2,238 bytes); its linked contract was `<local-workspace>\.test-work\live\.agents\skills\career-record\references\record-contract.md` (4,271 bytes). Direct PowerShell reads of both files succeeded. The installer had copied all ten `SKILL.md` files, the record runtime and checklist; every relative Markdown link in the staged skill files resolved from that installed location. The new automated staging test repeats these checks.
 
 The executable reported `codex-cli 0.179.0-alpha.5.1`. Relevant user config in `~/.codex/config.toml`: `model = "gpt-6-sol"`, `model_reasoning_effort = "medium"`, `[windows] sandbox = "elevated"`; `features.prefer_mxc` and approval policy were unset there. The failed invocation explicitly requested `--sandbox read-only`; the resulting thread reported `on-request` approvals. This was a fresh `--ephemeral` session with no prior Career Engine record. The CLI needed access to its own state database, so the outer test shell allowed that access. The test workspace remained isolated under ignored `.test-work`.
 
@@ -64,4 +88,4 @@ No installer or packaging defect was found. The normal sandbox failure is extern
 - [LinkedIn Help](https://www.linkedin.com/help/linkedin/answer/a528176) lists a 3,000-character post limit; [X Help](https://help.x.com/en/using-x/how-to-post) lists 280 for a standard post. The offline checker uses a conservative X estimate and counts a user-specified word cap. The platform composer remains the final check for links, Unicode and account-specific behavior.
 - A fresh isolated Codex CLI run with the PR's `social-writing` skill and a fictional user-confirmed Python CSV validator story read `social-writing/SKILL.md` (exit 0) and produced two opening hooks, a LinkedIn draft and two numbered X segments. The checker measured **426 / 3,000**, **157 / 280**, and **187 / 280** characters. The drafts contained no emojis or em dashes, and claimed no business impact. Codex did **not** open the linked record contract in that run, so this is a social-output check, not proof of full contract compliance. As above, this diagnostic CLI run disabled its sandbox because the nested Windows runtime failed under the normal sandbox.
 
-**Current verdict:** ready for local beta testing of the package and record engine. Diagnostic Codex activation passed with its sandbox disabled, but normal Codex activation remains blocked in this nested Windows environment and automatic resume routing did not activate the skill. Public submission readiness remains unverified until an eligible OpenAI dashboard validates the ZIP and host activation cases pass. A public GitHub repository alone does not create a ChatGPT Try now card.
+**Current verdict:** local package, marketplace manifests, record engine, delete/import flows, and both release ZIPs passed on 20 December 2026. Earlier diagnostic Codex activation passed only with its sandbox disabled. Live web upload, GitHub-URL marketplace install, and public directory listing remain unverified. A public GitHub repository alone does not create a ChatGPT Try now card.
