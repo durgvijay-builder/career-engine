@@ -8,6 +8,9 @@ import tempfile
 import unittest
 from datetime import date, timedelta
 import zipfile
+import io
+import os
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("engine", ROOT / "skills/career-record/scripts/engine.py")
@@ -25,6 +28,75 @@ social_spec.loader.exec_module(social_length)
 
 
 class RecordFlow(unittest.TestCase):
+    def test_export_preserves_application_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp); source = base / "source"; source.mkdir(); engine.init(source)
+            application = source / "applications" / "acme-resume.md"
+            application.parent.mkdir(); application.write_text("Private draft", encoding="utf-8")
+            archive = base / "records.zip"
+            engine.export_records(source, archive)
+            with zipfile.ZipFile(archive) as z:
+                self.assertEqual(z.read("applications/acme-resume.md"), b"Private draft")
+            target = base / "target"; target.mkdir(); engine.init(target)
+            engine.import_records(target, archive, overwrite=True)
+            self.assertEqual((target / "applications/acme-resume.md").read_text(encoding="utf-8"), "Private draft")
+            old_archive = base / "old.zip"
+            with zipfile.ZipFile(archive) as src, zipfile.ZipFile(old_archive, "w") as dst:
+                for name in src.namelist():
+                    if name != "applications/acme-resume.md":
+                        dst.writestr(name, src.read(name))
+            target = base / "old-target"; target.mkdir(); engine.init(target)
+            current_application = target / "applications" / "acme-resume.md"
+            current_application.parent.mkdir(); current_application.write_text("Private draft", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "omits existing"):
+                engine.import_records(target, old_archive, overwrite=True)
+            self.assertEqual((target / "applications/acme-resume.md").read_text(encoding="utf-8"), "Private draft")
+
+    def test_job_recheck_keeps_details_and_identity(self):
+        state = engine.fresh(); today = date.today().isoformat()
+        job = {"company":"Acme", "title":"Analyst", "url":"https://example.com/jobs/1",
+               "checked_on":today, "status":"open", "check_evidence":"listing", "requisition_id":"A1",
+               "salary":"$60k", "deadline":today, "next_action":"Apply"}
+        first = engine.set_job(state, job)
+        second = engine.set_job(state, {k:v for k,v in job.items() if k not in {"requisition_id","salary","deadline","next_action"}})
+        self.assertEqual(first, second)
+        self.assertEqual(len(state["jobs"]), 1)
+        self.assertEqual(state["jobs"][first]["salary"], "$60k")
+        self.assertEqual(state["jobs"][first]["deadline"], today)
+        self.assertEqual(state["jobs"][first]["next_action"], "Apply")
+        self.assertEqual(state["jobs"][first]["requisition_id"], "A1")
+
+    def test_fact_correction_keeps_kind(self):
+        state=engine.fresh()
+        engine.set_fact(state,"role","Analyst","user",kind="target_role")
+        engine.set_fact(state,"role","Data analyst","user")
+        self.assertEqual(state["facts"]["role"]["kind"],"target_role")
+
+    def test_data_path_expands_home_and_refuses_repo(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base=Path(temp)
+            with patch.dict(os.environ,{"USERPROFILE":str(base),"HOME":str(base)}):
+                with patch("sys.stdout",new_callable=io.StringIO):
+                    engine.main(["--data","~/CareerEngine","init"])
+            self.assertTrue((base/"CareerEngine"/"state.json").exists())
+            with patch("sys.stderr",new_callable=io.StringIO):
+                with self.assertRaises(SystemExit):
+                    engine.main(["--data",str(ROOT/"career-data"),"init"])
+
+    def test_status_survives_cp1252_console(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory=Path(temp)/"records"; directory.mkdir(); engine.init(directory)
+            state=engine.load_state(directory)
+            engine.set_job(state,{"company":"कंपनी", "title":"Analyst", "url":"https://example.com/1",
+                                  "checked_on":date.today().isoformat(),"status":"open","check_evidence":"listing"})
+            engine.save(directory,state)
+            stream=io.TextIOWrapper(io.BytesIO(),encoding="cp1252",errors="strict")
+            with patch("sys.stdout",stream): engine.main(["--data",str(directory),"status"])
+
+    def test_long_x_link_counts_as_23(self):
+        link="https://example.com/"+"a"*300
+        self.assertEqual(social_length.check("See "+link,"x")["characters"],27)
+
     def test_social_post_limits_include_links_numbering_and_user_word_cap(self):
         self.assertTrue(social_length.check("A" * 280, "x")["within_limit"])
         self.assertFalse(social_length.check("A" * 281, "x")["within_limit"])

@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sys
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import zipfile
 
@@ -113,14 +114,15 @@ def record(state, kind, identifier, before, after):
                              "id": identifier, "before": before, "after": after})
 
 
-def set_fact(state, fid, value, source, basis="inference", verified=False, kind="general"):
+def set_fact(state, fid, value, source, basis="inference", verified=False, kind=None):
     valid_id(fid)
     nonempty(value, "value")
     nonempty(source, "source")
+    before = state["facts"].get(fid)
+    kind = kind if kind is not None else (before["kind"] if before else "general")
     valid_id(kind)
     if basis not in BASES or (verified and basis == "inference"):
         raise ValueError("Verification requires user confirmation or inspected source evidence")
-    before = state["facts"].get(fid)
     after = {"value": value, "source": source, "basis": basis, "kind": kind,
              "status": "verified" if verified else "draft", "checked_at": now(),
              "revision": (before["revision"] + 1) if before else 1, "deleted": False}
@@ -200,17 +202,19 @@ def set_job(state, job):
         raise ValueError("Invalid listing status")
     job = job.copy()
     job["url"] = canonical_url(job["url"])
-    for key in ("salary", "deadline", "location", "requisition_id", "next_action", "follow_up_on"):
-        job.setdefault(key, None)
-    for key in ("deadline", "follow_up_on"):
-        if job[key] is not None:
-            date.fromisoformat(job[key])
-    def identity(j):
-        return (j["company"].casefold(), j["requisition_id"]) if j.get("requisition_id") else j["url"]
-    jid = next((k for k, j in state["jobs"].items() if identity(j) == identity(job)), None)
+    jid = next((k for k, j in state["jobs"].items() if j["url"] == job["url"]), None)
+    if jid is None and job.get("requisition_id"):
+        jid = next((k for k, j in state["jobs"].items()
+                    if j["company"].casefold() == job["company"].casefold()
+                    and j.get("requisition_id") == job["requisition_id"]), None)
     if jid is None:
         jid = f"job-{len(state['jobs']) + 1}"
     before = state["jobs"].get(jid)
+    for key in ("salary", "deadline", "location", "requisition_id", "next_action", "follow_up_on"):
+        job.setdefault(key, before.get(key) if before else None)
+    for key in ("deadline", "follow_up_on"):
+        if job[key] is not None:
+            date.fromisoformat(job[key])
     if before:
         job.setdefault("application_status", before["application_status"])
         job.setdefault("submission_evidence", before.get("submission_evidence"))
@@ -339,7 +343,7 @@ def allowed_record_member(name):
         return False
     if posix in {"state.json", "progress.md", "evidence.md"} or posix in template_names():
         return True
-    return posix.startswith("drafts/") and path.suffix.lower() in RECORD_SUFFIXES and not posix.endswith("/")
+    return path.parts[0] in {"drafts", "applications"} and len(path.parts) > 1 and path.suffix.lower() in RECORD_SUFFIXES and not posix.endswith("/")
 
 
 def export_records(directory, output):
@@ -350,10 +354,13 @@ def export_records(directory, output):
     # Only declared records and explicit draft subdirectory; never arbitrary hidden files.
     candidates = [directory / "state.json", directory / "progress.md", directory / "evidence.md"]
     candidates += [directory / p.name for p in (ROOT / "templates").glob("*.md")]
-    drafts = directory / "drafts"
-    if drafts.exists():
-        candidates += [p for p in drafts.rglob("*") if p.is_file() and p.suffix.lower() in {".md", ".json", ".pdf", ".docx", ".txt"}]
+    for folder in ("drafts", "applications"):
+        source = directory / folder
+        if source.exists():
+            candidates += [p for p in source.rglob("*") if p.is_file()]
     for p in candidates:
+        if p.exists() and not allowed_record_member(p.relative_to(directory).as_posix()):
+            raise ValueError(f"Export cannot include record file: {p}; move or remove it before exporting")
         if not p.resolve().is_relative_to(directory.resolve()) or p.is_symlink():
             raise ValueError("Export refuses symlinks or paths outside the record directory")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -389,7 +396,7 @@ def import_records(directory, archive, overwrite=False):
                 name = info.filename.replace("\\", "/")
                 if name.endswith("/"):
                     folder = name.rstrip("/")
-                    if folder not in {"drafts"} and not folder.startswith("drafts/"):
+                    if folder not in {"drafts", "applications"} and not any(folder.startswith(prefix + "/") for prefix in ("drafts", "applications")):
                         raise ValueError(f"Import refuses unexpected directory: {info.filename}")
                     continue
                 if info.flag_bits & 0x1:
@@ -404,6 +411,14 @@ def import_records(directory, archive, overwrite=False):
                 names.append(name)
             if "state.json" not in names:
                 raise ValueError("Import archive must contain state.json")
+            if existing:
+                saved_files = {p.relative_to(directory).as_posix()
+                               for folder in ("drafts", "applications")
+                               for p in (directory / folder).rglob("*") if p.is_file()}
+                missing_files = saved_files - set(names)
+                if missing_files:
+                    raise ValueError("Import archive omits existing drafts or applications: "
+                                     + ", ".join(sorted(missing_files)))
             if existing:
                 for path in list(directory.iterdir()):
                     if path.name == ".engine.lock":
@@ -448,7 +463,7 @@ def main(argv=None):
     p.add_argument("--value", required=True)
     p.add_argument("--source", required=True)
     p.add_argument("--basis", choices=sorted(BASES), default="inference")
-    p.add_argument("--kind", default="general", help="Evidence category from checklist.json")
+    p.add_argument("--kind", help="Evidence category from checklist.json; corrections keep the previous kind")
     p.add_argument("--verified", action="store_true", help="Attest that the stated verification actually occurred")
     p = commands.add_parser("item")
     p.add_argument("id")
@@ -467,10 +482,10 @@ def main(argv=None):
     p.add_argument("--input", type=Path, required=True)
     p.add_argument("--overwrite", action="store_true", help="Replace existing records after writing a sibling backup")
     args = parser.parse_args(argv)
-    directory = args.data.resolve()
-    # Prevent accidental records inside shipped skill content.
-    if directory == ROOT or directory.is_relative_to(ROOT):
-        parser.error("Choose a private data directory outside the skill")
+    directory = args.data.expanduser().resolve()
+    repo = ROOT.parents[1]
+    if directory == repo or directory.is_relative_to(repo):
+        parser.error("Choose a private data directory outside the repository")
     try:
         with locked(directory):
             if args.command == "init":
@@ -501,7 +516,9 @@ def main(argv=None):
                     print(f"Exported private records (including history): {args.output}")
                 elif args.command in {"status", "render"}:
                     render(directory, state)
-                    print(progress_md(state))
+                    output = progress_md(state)
+                    encoding = sys.stdout.encoding or "utf-8"
+                    print(output.encode(encoding, errors="backslashreplace").decode(encoding))
                 else:
                     if (directory / "progress.md").read_text(encoding="utf-8") != progress_md(state) or (directory / "evidence.md").read_text(encoding="utf-8") != evidence_md(state):
                         raise ValueError("Generated views are stale; run render")

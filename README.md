@@ -15,7 +15,7 @@
 
 - Stop re-pasting your resume into every new chat. Keep a reusable career record and share it when your chat needs it.
 - Start anywhere: a resume, a job description, a project, or a blank page. No forced “Day 1 to Day 15” checklist.
-- Zero fake achievements. Drafts stay drafts until you verify them.
+- Designed not to invent achievements. Drafts stay drafts until you verify them.
 
 Career Engine is free and open source. Its ten portable skills help your AI use your real background for jobs, applications, writing, and interviews. Available tools and install options vary by host; see the [compatibility notes](#install).
 
@@ -167,16 +167,16 @@ The installer copies all ten skills and refuses to overwrite existing ones. For 
 <details>
 <summary>Optional Python CLI Commands (Init, Update, Delete, Export, Import)</summary>
 
-Never place a private resume or career records in this public repository. Choose a folder outside the checkout. The ignored `./career-data` folder is available for local testing.
+Never place a private resume or career records in this public repository. Choose a folder outside the checkout. The helper expands `~` to your home folder, including on Windows. It rejects data folders inside the repository.
 
 ```sh
-python skills/career-record/scripts/engine.py --data ./career-data init
-python skills/career-record/scripts/engine.py --data ./career-data fact target-role --kind target_role --value "Junior analyst" --source "User confirmation" --basis user_confirmed --verified
-python skills/career-record/scripts/engine.py --data ./career-data delete-fact target-role --source "User requested deletion" --reason "Role changed"
-python skills/career-record/scripts/engine.py --data ./career-data status
-python skills/career-record/scripts/engine.py --data ./career-data export --output ./exports/career-records.zip
-python skills/career-record/scripts/engine.py --data ./career-data import --input ./exports/career-records.zip
-python skills/career-record/scripts/engine.py --data ./career-data validate
+python skills/career-record/scripts/engine.py --data ~/Documents/CareerEngine init
+python skills/career-record/scripts/engine.py --data ~/Documents/CareerEngine fact target-role --kind target_role --value "Junior analyst" --source "User confirmation" --basis user_confirmed --verified
+python skills/career-record/scripts/engine.py --data ~/Documents/CareerEngine delete-fact target-role --source "User requested deletion" --reason "Role changed"
+python skills/career-record/scripts/engine.py --data ~/Documents/CareerEngine status
+python skills/career-record/scripts/engine.py --data ~/Documents/CareerEngine export --output ./exports/career-records.zip
+python skills/career-record/scripts/engine.py --data ~/Documents/CareerEngine import --input ./exports/career-records.zip
+python skills/career-record/scripts/engine.py --data ~/Documents/CareerEngine validate
 ```
 
 Correct a fact with the same `fact` ID. Delete tombstones the fact, keeps history, and marks dependent checklist items `needs_update`. Import restores a Career Engine ZIP after path checks. If the destination already has records, pass `--overwrite`; the helper writes a sibling backup first. Exports include private history and are **not encrypted**. Inspect an archive before sharing it. See the [CLI guide](skills/career-record/references/cli.md).

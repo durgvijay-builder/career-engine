@@ -1,7 +1,7 @@
 """Check draft post length offline before copying it to a platform composer.
 
-X uses weighted text and URL rules. This deliberately conservative estimate is
-not a substitute for the final count shown by X's composer.
+X uses weighted text and URL rules. This local estimate is not a substitute
+for the final count shown by X's composer.
 """
 
 import argparse
@@ -14,13 +14,12 @@ URL = re.compile(r"https?://\S+", re.IGNORECASE)
 
 
 def x_estimate(text):
-    """Overestimate ordinary X text: non-ASCII is 2, links at least 23."""
+    """Estimate ordinary X text: non-ASCII is 2, recognized links are 23."""
     total = 0
     start = 0
     for match in URL.finditer(text):
         total += sum(1 if ord(char) < 128 else 2 for char in text[start:match.start()])
-        link = match.group()
-        total += max(23, sum(1 if ord(char) < 128 else 2 for char in link))
+        total += 23
         start = match.end()
     return total + sum(1 if ord(char) < 128 else 2 for char in text[start:])
 
