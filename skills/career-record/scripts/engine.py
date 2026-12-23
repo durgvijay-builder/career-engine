@@ -202,7 +202,16 @@ def set_job(state, job):
         raise ValueError("Invalid listing status")
     job = job.copy()
     job["url"] = canonical_url(job["url"])
-    jid = next((k for k, j in state["jobs"].items() if j["url"] == job["url"]), None)
+    rid = job.get("requisition_id")
+    url_matches = [(k, j) for k, j in state["jobs"].items() if j["url"] == job["url"]]
+    if rid:
+        jid = next((k for k, j in url_matches if j.get("requisition_id") == rid), None)
+        if jid is None:
+            jid = next((k for k, j in url_matches if not j.get("requisition_id")), None)
+    else:
+        if len(url_matches) > 1:
+            raise ValueError("Several jobs share this URL; supply requisition_id for the recheck")
+        jid = url_matches[0][0] if url_matches else None
     if jid is None and job.get("requisition_id"):
         jid = next((k for k, j in state["jobs"].items()
                     if j["company"].casefold() == job["company"].casefold()
@@ -357,7 +366,7 @@ def export_records(directory, output):
     for folder in ("drafts", "applications"):
         source = directory / folder
         if source.exists():
-            candidates += [p for p in source.rglob("*") if p.is_file()]
+            candidates += [p for p in source.rglob("*") if p.is_file() and not any(part.startswith(".") for part in p.relative_to(source).parts)]
     for p in candidates:
         if p.exists() and not allowed_record_member(p.relative_to(directory).as_posix()):
             raise ValueError(f"Export cannot include record file: {p}; move or remove it before exporting")
@@ -414,7 +423,8 @@ def import_records(directory, archive, overwrite=False):
             if existing:
                 saved_files = {p.relative_to(directory).as_posix()
                                for folder in ("drafts", "applications")
-                               for p in (directory / folder).rglob("*") if p.is_file()}
+                               for p in (directory / folder).rglob("*")
+                               if p.is_file() and not any(part.startswith(".") for part in p.relative_to(directory / folder).parts)}
                 missing_files = saved_files - set(names)
                 if missing_files:
                     raise ValueError("Import archive omits existing drafts or applications: "
@@ -484,6 +494,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     directory = args.data.expanduser().resolve()
     repo = ROOT.parents[1]
+    if not (repo / "plugin.json").is_file():
+        repo = ROOT
     if directory == repo or directory.is_relative_to(repo):
         parser.error("Choose a private data directory outside the repository")
     try:

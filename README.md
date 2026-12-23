@@ -3,7 +3,7 @@
 <img src="assets/banner.png" width="1280" alt="Career Engine: your free AI career coach for resumes, internships, LinkedIn and X posts, and mock interviews, without making things up." />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-175C51)](LICENSE)
-[![Latest release: v0.2.0](https://img.shields.io/badge/Latest_release-v0.2.0-F59E0B)](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0)
+[![Latest release: v0.2.1](https://img.shields.io/badge/Latest_release-v0.2.1-F59E0B)](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.1)
 ![Skills: 10 portable skills](https://img.shields.io/badge/Skills-10_portable_skills-0F766E)
 ![Works with ChatGPT, Claude, Codex, Gemini, Cursor](https://img.shields.io/badge/Works_with-ChatGPT_·_Claude_·_Codex_·_Gemini_·_Cursor-334155)
 
@@ -31,7 +31,7 @@ Share what you have, confirm the facts, and ask for the help you need today. Kee
 
 ### Path A — Browser users: no coding needed
 
-1. Open the [v0.2.0 release](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0). Download `career-engine-chatgpt-v0.2.0.zip` for ChatGPT or `career-engine-claude-v0.2.0.zip` for Claude.
+1. Open the [v0.2.1 release](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.1). Download `career-engine-chatgpt-v0.2.1.zip` for ChatGPT or `career-engine-claude-v0.2.1.zip` for Claude.
 2. Follow the [browser guide](docs/use-in-browser.md) to upload the ZIP if your account supports it. No upload option? Use the guide’s [copy-paste starter](docs/use-in-browser.md#try-it-in-any-chat) in any chatbot. This is a manual preview, not a full plugin install.
 3. Start a chat. Share a resume, one project, or a target role, and confirm only the facts you want saved. If the chat cannot save files, ask for a Markdown update, save it privately, and bring it to your next chat.
 

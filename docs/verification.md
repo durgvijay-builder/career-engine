@@ -4,13 +4,19 @@
 
 ## Start here
 
-The GitHub repo is public. [v0.2.0](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0) has both the ChatGPT and Claude ZIPs. Publishing these files does not prove that a chatbot can install or use them.
+The GitHub repo is public. [v0.2.1](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.1) has both the ChatGPT and Claude ZIPs. Publishing these files does not prove that a chatbot can install or use them.
 
 - **Passed locally:** record tests, manifest checks, and ZIP builds.
 - **Still untested live:** browser ZIP uploads and GitHub marketplace installs.
 - **Limited Codex result:** some test chats loaded the skills only after the sandbox was disabled. That is not the recommended setup.
 
 The sections below keep the dates, commands, results, and limits of each review. Older test totals and ZIP sizes describe those older versions.
+
+## Local release checks, 23 December 2026
+
+- `python -m unittest discover -s tests -v`: 22 tests passed, including tests for distinct requisitions on one URL, installed skills using a home-folder record, and `.DS_Store` during export.
+- `python scripts/package.py` and both versioned v0.2.1 ZIP builds passed local validation.
+- The earlier report of successful Linux installs for Claude Code, Gemini CLI, `npx skills`, and Codex came from an external reviewer. We have not repeated those installs in this check. Browser uploads and live AI skill behavior remain untested here.
 
 ## How to read this report
 

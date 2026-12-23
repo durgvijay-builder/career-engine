@@ -28,6 +28,6 @@ Tests check record changes, corrections, deletion, import safeguards, sources, d
 
 ## 6. Check what is published and tested
 
-The GitHub repo is public and [v0.2.0](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0) is released. This does not mean it is listed in a host’s public plugin directory or has passed live install tests. See [verification](verification.md).
+The GitHub repo is public and [v0.2.1](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.1) is released. This does not mean it is listed in a host’s public plugin directory or has passed live install tests. See [verification](verification.md).
 
 All 15 pages in the supplied Notion index were available on 18 December 2026. Their workflow ideas informed this project; their prompt text was not copied. See [sources](sources.md).

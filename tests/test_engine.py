@@ -28,6 +28,42 @@ social_spec.loader.exec_module(social_length)
 
 
 class RecordFlow(unittest.TestCase):
+    def test_shared_careers_url_keeps_distinct_requisitions(self):
+        state = engine.fresh()
+        base = {"company":"Acme", "url":"https://example.com/careers",
+                "checked_on":date.today().isoformat(), "status":"open", "check_evidence":"listing"}
+        first = engine.set_job(state, {**base, "title":"Backend", "requisition_id":"R1"})
+        second = engine.set_job(state, {**base, "title":"Frontend", "requisition_id":"R2"})
+        self.assertNotEqual(first, second)
+        self.assertEqual(len(state["jobs"]), 2)
+        self.assertEqual(state["jobs"][first]["title"], "Backend")
+        with self.assertRaisesRegex(ValueError, "requisition_id"):
+            engine.set_job(state, {**base, "title":"Unknown"})
+
+    def test_installed_skill_allows_home_records(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            installed = home / "skills" / "career-record"
+            shutil.copytree(engine.ROOT, installed)
+            with patch.object(engine, "ROOT", installed), patch.dict(os.environ, {"HOME":str(home), "USERPROFILE":str(home)}):
+                with patch("sys.stdout", new_callable=io.StringIO):
+                    engine.main(["--data", "~/Documents/CareerEngine", "init"])
+            self.assertTrue((home / "Documents" / "CareerEngine" / "state.json").exists())
+
+    def test_hidden_system_file_does_not_block_export(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp); records = base / "records"; records.mkdir(); engine.init(records)
+            applications = records / "applications"; applications.mkdir()
+            (applications / ".DS_Store").write_bytes(b"metadata")
+            (applications / "acme-resume.md").write_text("draft", encoding="utf-8")
+            archive = base / "records.zip"
+            engine.export_records(records, archive)
+            with zipfile.ZipFile(archive) as z:
+                self.assertIn("applications/acme-resume.md", z.namelist())
+                self.assertNotIn("applications/.DS_Store", z.namelist())
+            engine.import_records(records, archive, overwrite=True)
+            self.assertTrue((records / "applications" / "acme-resume.md").exists())
+
     def test_export_preserves_application_files(self):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp); source = base / "source"; source.mkdir(); engine.init(source)

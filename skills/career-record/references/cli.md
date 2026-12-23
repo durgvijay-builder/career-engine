@@ -38,7 +38,7 @@ The canonical state is state.json. progress.md and evidence.md include its revis
 
 Export includes canonical state, history, declared Markdown records, and supported documents under `drafts/` and `applications/`. It refuses unsupported files in those folders instead of silently leaving them out. Choose a new ZIP outside the records directory. Review the archive before sharing; it is not encrypted.
 
-Restore a Career Engine export with `import`. The helper accepts only declared record files, rejects zip-slip paths and unexpected members, and refuses to overwrite existing records unless `--overwrite` is set. Overwrite writes a sibling backup directory first. It also refuses an old archive that would remove existing drafts or application files.
+Restore a Career Engine export with `import`. The helper accepts only declared record files, rejects zip-slip paths and unexpected members, and refuses to overwrite existing records unless `--overwrite` is set. Overwrite writes a sibling backup directory first. It refuses an old archive that would remove existing drafts or application files. Other custom files, such as `listing.json` or files in custom folders, are removed from the active folder by overwrite; recover them from the sibling backup if needed. Hidden system files are not included in exports.
 
 ```sh
 python skills/career-record/scripts/engine.py --data ~/Documents/CareerEngine import --input ./exports/career-records.zip

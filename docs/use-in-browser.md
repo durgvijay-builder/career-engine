@@ -6,7 +6,7 @@ Start with a resume, a job description, one project, or a blank page. Career Eng
 
 ## 1. Choose how to start
 
-- **Use a ZIP:** download the archive for your chatbot from [v0.2.0 Releases](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0). Your account must support plugin uploads.
+- **Use a ZIP:** download the archive for your chatbot from [v0.2.1 Releases](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.1). Your account must support plugin uploads.
 - **Use the GitHub URL:** this repo is public. If your host supports marketplace import, use `https://github.com/durgvijay-builder/career-engine`.
 - **Use a starter message:** paste the [prompt below](#try-it-in-any-chat) into any chatbot. No install is needed. This previews the approach; it does not load the ten skills or give the chat lasting file storage.
 
@@ -29,7 +29,7 @@ These are documented routes. They have not all been tested live. Check the [veri
 
 ### If your account has ZIP upload
 
-1. Download `career-engine-chatgpt-v0.2.0.zip` from the [release page](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0).
+1. Download `career-engine-chatgpt-v0.2.1.zip` from the [release page](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.1).
 2. Open **Plugins → Add → Upload plugin archive** (sometimes called **Add ZIP file**).
 3. Choose the ZIP. Start a chat with Career Engine and say `Start my Career Engine.`
 
@@ -57,7 +57,7 @@ This route uses `.claude-plugin/marketplace.json`. It has not been tested live.
 
 ### Option B: upload the Claude ZIP
 
-1. Download `career-engine-claude-v0.2.0.zip` from the [release page](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.0).
+1. Download `career-engine-claude-v0.2.1.zip` from the [release page](https://github.com/durgvijay-builder/career-engine/releases/tag/v0.2.1).
 2. Open **Customize → Plugins → Add → Upload plugin**. Menu names may differ.
 3. Choose the Claude ZIP and check that the skills appear. In a chat, use `/` or **+** to find a skill, or say `Start my Career Engine.`
 
